@@ -136,7 +136,7 @@ namespace {
 GLES2Rasterizer::GLES2Rasterizer(libTFX::FileSystem const & files, SDL_Window * window,
 		UnsignedInt, UnsignedInt)
 	: myWindow(window), myGLContext(nullptr), myW(800), myH(600), myZoom(1.f)
-	, myProgram(0), myTexProgram(0), myFontProgram(0), myFontTex(0), myVbo(0), myFontScale(1)
+	, myProgram(0), myTexProgram(0), myFontProgram(0), myFontTex(0), myVbo(0), myFontScale(2)
 	, myReady(false), myNight(false)
 	, myFiles(&files), myTimeOfDay(libTFX::ADF::TimeOfDay::_1200to1400)
 	, myPaletteLoaded(false)
@@ -756,6 +756,13 @@ void GLES2Rasterizer::rasterizeSemiTransparentDisc(Math::Point<float,3> const &x
 	}
 }
 void GLES2Rasterizer::ensureFont() {
+	// Prefer readable size on modern displays (D3D9 used height/600).
+	if (myH > 0) {
+		UnsignedInt s = myH / 400u;
+		if (s < 1u) s = 1u;
+		if (s > 4u) s = 4u;
+		myFontScale = s;
+	}
 	if (myFontTex && myFontProgram) return;
 	ensurePrograms();
 	if (!myFontProgram) {
@@ -922,7 +929,10 @@ void GLES2Rasterizer::rasterize(Range<ASCIICharacter const> const & text,
 void GLES2Rasterizer::rasterizeUserMessage(Range<ASCIICharacter const> const & text,
 		Math::Point<SignedInt, 2> const & position,
 		TextAlignment alignment) {
-	drawText2D(text, position, 1.f, 1.f, 1.f, 1.f, alignment);
+	// Soft drop-shadow so labels stay readable on bright or dark backgrounds.
+	Math::Point<SignedInt, 2> shadow{ position.x + 1, position.y + 1 };
+	drawText2D(text, shadow, 0.f, 0.f, 0.f, 0.85f, alignment);
+	drawText2D(text, position, 1.f, 1.f, 0.85f, 1.f, alignment);
 }
 
 

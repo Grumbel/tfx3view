@@ -13,6 +13,7 @@
 #include <SDL.h>
 #include <cmath>
 #include <cstring>
+#include <cstdio>
 
 POSIX::StandardOutputStream stdOut(false);
 POSIX::StandardOutputStream stdErr(true);
@@ -275,6 +276,26 @@ SignedInt main(int argc, char ** argv) {
 						state.timeOfDay
 					);
 				}
+			}
+
+			// On-screen HUD so font/text path is exercised in the shape viewer.
+			{
+				char line[192];
+				std::snprintf(line, sizeof line, "%s  ToD:%s  NV:%s",
+					argv[1],
+					libTFX::ADF::asString(state.timeOfDay),
+					state.nightVision ? "on" : "off");
+				rasterizer.rasterizeUserMessage(
+					Text::range(line),
+					Math::Point<SignedInt, 2>{ 8, 8 },
+					libTFX::ADF::Rasterizer::TextAlignment::topLeft
+				);
+				char help[] = "LMB rot  MMB pan  RMB dist  wheel zoom  F5 shot  F2 time  N nvg  Q quit";
+				rasterizer.rasterizeUserMessage(
+					Text::range(help),
+					Math::Point<SignedInt, 2>{ 8, 20 },
+					libTFX::ADF::Rasterizer::TextAlignment::topLeft
+				);
 			}
 
 			rasterizer.completeRasterization();
