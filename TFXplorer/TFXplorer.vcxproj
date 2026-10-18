@@ -1,0 +1,359 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug LLVM|Win32">
+      <Configuration>Debug LLVM</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug LLVM|x64">
+      <Configuration>Debug LLVM</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|Win32">
+      <Configuration>Debug</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|Win32">
+      <Configuration>Release</Configuration>
+      <Platform>Win32</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{FF8F9CE9-5AD4-428C-827C-DDE2D1267993}</ProjectGuid>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v100</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug LLVM|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>LLVM-vs2012_xp</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v110</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug LLVM|x64'" Label="Configuration">
+    <UseDebugLibraries>true</UseDebugLibraries>
+    <PlatformToolset>v110</PlatformToolset>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
+    <ConfigurationType>Application</ConfigurationType>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v100</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <PlatformToolset>v110</PlatformToolset>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <ImportGroup Label="ExtensionSettings">
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Debug LLVM|Win32'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Debug LLVM|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Label="PropertySheets" Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <ImportGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="PropertySheets">
+    <Import Project="$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props" Condition="exists('$(UserRootDir)\Microsoft.Cpp.$(Platform).user.props')" Label="LocalAppDataPlatform" />
+  </ImportGroup>
+  <PropertyGroup Label="UserMacros" />
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <LibraryPath>X:\WinDDK\7600.16385.1\lib\win7\i386;C:\WinDDK\7600.16385.1\lib\win7\i386;$(LibraryPath)</LibraryPath>
+    <GenerateManifest>false</GenerateManifest>
+    <TargetName>$(ProjectName) x86</TargetName>
+    <OutDir>$(SolutionDir)(binaries $(Configuration))\</OutDir>
+    <IntDir>$(SolutionDir)(temp)\$(ProjectName) $(Platform) $(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug LLVM|Win32'">
+    <LibraryPath>X:\SDKs\WinDDK\7600.16385.1\lib\win7\i386;C:\WinDDK\7600.16385.1\lib\win7\i386;$(LibraryPath)</LibraryPath>
+    <GenerateManifest>false</GenerateManifest>
+    <TargetName>$(ProjectName) x86</TargetName>
+    <OutDir>$(SolutionDir)(binaries $(Configuration))\</OutDir>
+    <IntDir>$(SolutionDir)(temp)\$(ProjectName) $(Platform) $(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <GenerateManifest>false</GenerateManifest>
+    <TargetName>$(ProjectName) x64</TargetName>
+    <IntDir>$(SolutionDir)(temp)\$(ProjectName) $(Platform) $(Configuration)\</IntDir>
+    <OutDir>$(SolutionDir)(binaries $(Configuration))\</OutDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug LLVM|x64'">
+    <GenerateManifest>false</GenerateManifest>
+    <TargetName>$(ProjectName) x64</TargetName>
+    <IntDir>$(SolutionDir)(temp)\$(ProjectName) $(Platform) $(Configuration)\</IntDir>
+    <OutDir>$(SolutionDir)(binaries $(Configuration))\</OutDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <GenerateManifest>false</GenerateManifest>
+    <LibraryPath>X:\WinDDK\7600.16385.1\lib\win7\i386;C:\WinDDK\7600.16385.1\lib\win7\i386;$(LibraryPath)</LibraryPath>
+    <TargetName>$(ProjectName) x86</TargetName>
+    <OutDir>$(SolutionDir)(binaries $(Configuration))\</OutDir>
+    <IntDir>$(SolutionDir)(temp)\$(ProjectName) $(Platform) $(Configuration)\</IntDir>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <GenerateManifest>false</GenerateManifest>
+    <TargetName>$(ProjectName) x64</TargetName>
+    <IntDir>$(SolutionDir)(temp)\$(ProjectName) $(Platform) $(Configuration)\</IntDir>
+    <OutDir>$(SolutionDir)(binaries $(Configuration))\</OutDir>
+  </PropertyGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
+    <ClCompile>
+      <PrecompiledHeader>
+      </PrecompiledHeader>
+      <WarningLevel>Level4</WarningLevel>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <MinimalRebuild>false</MinimalRebuild>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SmallerTypeCheck>true</SmallerTypeCheck>
+      <EnableEnhancedInstructionSet>StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <StackReserveSize>12000000</StackReserveSize>
+      <LargeAddressAware>true</LargeAddressAware>
+      <RandomizedBaseAddress>false</RandomizedBaseAddress>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug LLVM|Win32'">
+    <ClCompile>
+      <PrecompiledHeader>
+      </PrecompiledHeader>
+      <WarningLevel>Level4</WarningLevel>
+      <Optimization>Disabled</Optimization>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_CONSOLE;COMPILED_FOR_X86;COMPILED_FOR_WINDOWS;COMPILED_TO_EXECUTABLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <SmallerTypeCheck>true</SmallerTypeCheck>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <StackReserveSize>12000000</StackReserveSize>
+      <LargeAddressAware>true</LargeAddressAware>
+      <RandomizedBaseAddress>false</RandomizedBaseAddress>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
+    <ClCompile>
+      <PrecompiledHeader>
+      </PrecompiledHeader>
+      <WarningLevel>Level4</WarningLevel>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <MinimalRebuild>false</MinimalRebuild>
+      <SmallerTypeCheck>true</SmallerTypeCheck>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <StackReserveSize>39000000</StackReserveSize>
+      <RandomizedBaseAddress>false</RandomizedBaseAddress>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug LLVM|x64'">
+    <ClCompile>
+      <PrecompiledHeader>
+      </PrecompiledHeader>
+      <WarningLevel>Level4</WarningLevel>
+      <PreprocessorDefinitions>WIN32;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <MinimalRebuild>false</MinimalRebuild>
+      <SmallerTypeCheck>true</SmallerTypeCheck>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <StackReserveSize>39000000</StackReserveSize>
+      <RandomizedBaseAddress>false</RandomizedBaseAddress>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
+    <ClCompile>
+      <WarningLevel>Level4</WarningLevel>
+      <PrecompiledHeader>
+      </PrecompiledHeader>
+      <Optimization>MaxSpeed</Optimization>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <EnableEnhancedInstructionSet>StreamingSIMDExtensions2</EnableEnhancedInstructionSet>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+      <BufferSecurityCheck>false</BufferSecurityCheck>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <StackReserveSize>12000000</StackReserveSize>
+      <LargeAddressAware>true</LargeAddressAware>
+      <RandomizedBaseAddress>false</RandomizedBaseAddress>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
+    <ClCompile>
+      <WarningLevel>Level4</WarningLevel>
+      <PrecompiledHeader>
+      </PrecompiledHeader>
+      <IntrinsicFunctions>true</IntrinsicFunctions>
+      <PreprocessorDefinitions>WIN32;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <BufferSecurityCheck>false</BufferSecurityCheck>
+      <AdditionalOptions>/Gs1000000000 /d2Zi+ %(AdditionalOptions)</AdditionalOptions>
+      <MultiProcessorCompilation>true</MultiProcessorCompilation>
+    </ClCompile>
+    <Link>
+      <SubSystem>Console</SubSystem>
+      <EnableCOMDATFolding>true</EnableCOMDATFolding>
+      <OptimizeReferences>true</OptimizeReferences>
+      <StackReserveSize>39000000</StackReserveSize>
+      <StackCommitSize>39000000</StackCommitSize>
+      <RandomizedBaseAddress>false</RandomizedBaseAddress>
+      <DetectOneDefinitionRule>true</DetectOneDefinitionRule>
+      <GenerateDebugInformation>true</GenerateDebugInformation>
+    </Link>
+  </ItemDefinitionGroup>
+  <ItemGroup>
+    <ClCompile Include="..\3View\ThreeView D3D9Rasterizer.cpp" />
+    <ClCompile Include="..\framework\COM.cpp" />
+    <ClCompile Include="..\framework\D3D9.cpp" />
+    <ClCompile Include="..\framework\framework.cpp" />
+    <ClCompile Include="..\framework\Graphics.cpp" />
+    <ClCompile Include="..\framework\Math.cpp" />
+    <ClCompile Include="..\framework\Memory.cpp" />
+    <ClCompile Include="..\framework\output streams.cpp" />
+    <ClCompile Include="..\framework\Text.cpp" />
+    <ClCompile Include="..\framework\Text format.cpp" />
+    <ClCompile Include="..\framework\Visual C++ 2010 internal helpers.cpp">
+      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">false</WholeProgramOptimization>
+      <WholeProgramOptimization Condition="'$(Configuration)|$(Platform)'=='Release|x64'">false</WholeProgramOptimization>
+    </ClCompile>
+    <ClCompile Include="..\framework\WinAPI RawInput.cpp" />
+    <ClCompile Include="..\framework\Windows Registry.cpp" />
+    <ClCompile Include="..\framework\WinAPI.cpp" />
+    <ClCompile Include="..\framework\Windows RawInput.cpp" />
+    <ClCompile Include="..\framework\Windows StandardOutputStream.cpp" />
+    <ClCompile Include="..\framework\Windows.cpp" />
+    <ClCompile Include="..\libTFX\ADF ASC.cpp" />
+    <ClCompile Include="..\libTFX\ADF Borders.cpp" />
+    <ClCompile Include="..\libTFX\ADF INI.cpp" />
+    <ClCompile Include="..\libTFX\ADF Shape.cpp" />
+    <ClCompile Include="..\libTFX\ADF Supershape.cpp" />
+    <ClCompile Include="..\libTFX\ADF SupershapeList.cpp" />
+    <ClCompile Include="..\libTFX\ADF TargetList.cpp" />
+    <ClCompile Include="..\libTFX\ADF TXT.cpp" />
+    <ClCompile Include="..\libTFX\ADF World.cpp" />
+    <ClCompile Include="..\libTFX\EF2000 DAT.cpp" />
+    <ClCompile Include="..\libTFX\EF2000 SupershapeList.cpp" />
+    <ClCompile Include="..\libTFX\EF2000 TargetList.cpp" />
+    <ClCompile Include="..\libTFX\EF2000 World.cpp" />
+    <ClCompile Include="..\libTFX\EF2000v2 DAT.cpp" />
+    <ClCompile Include="..\libTFX\FileSystem.cpp" />
+    <ClCompile Include="..\libTFX\libTFX.cpp" />
+    <ClCompile Include="..\libTFX\SEF2000 DAT.cpp" />
+    <ClCompile Include="..\libTFX\ShapeList.cpp" />
+    <ClCompile Include="..\libTFX\TAW DAT.cpp" />
+    <ClCompile Include="main.cpp" />
+    <ClCompile Include="TFX2Session.cpp" />
+    <ClCompile Include="TFX3Session.cpp" />
+    <ClCompile Include="TFXplorer.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\3View\ThreeView D3D9Rasterizer.hpp" />
+    <ClInclude Include="..\framework\algorithms\binaryFind.hpp" />
+    <ClInclude Include="..\framework\COM.hpp" />
+    <ClInclude Include="..\framework\D3D9.hpp" />
+    <ClInclude Include="..\framework\Formats BMP.hpp" />
+    <ClInclude Include="..\framework\framework.hpp" />
+    <ClInclude Include="..\framework\Graphics.hpp" />
+    <ClInclude Include="..\framework\internal\Direct3D 9.hpp" />
+    <ClInclude Include="..\framework\internal\Math Point.hpp" />
+    <ClInclude Include="..\framework\internal\Math Quaternion.hpp" />
+    <ClInclude Include="..\framework\internal\Math RigidMotion.hpp" />
+    <ClInclude Include="..\framework\internal\Math Similarity.hpp" />
+    <ClInclude Include="..\framework\internal\Math Vector.hpp" />
+    <ClInclude Include="..\framework\internal\Visual C++ EXE.hpp" />
+    <ClInclude Include="..\framework\internal\Visual C++ intrinsics.hpp" />
+    <ClInclude Include="..\framework\internal\Visual C++ run-time library.hpp" />
+    <ClInclude Include="..\framework\Math.hpp" />
+    <ClInclude Include="..\framework\Memory.hpp" />
+    <ClInclude Include="..\framework\output streams.hpp" />
+    <ClInclude Include="..\framework\RangeWithCapacity.hpp" />
+    <ClInclude Include="..\framework\Text.hpp" />
+    <ClInclude Include="..\framework\Windows Registry.hpp" />
+    <ClInclude Include="..\framework\WinAPI.hpp" />
+    <ClInclude Include="..\framework\WinAPI RawInput.hpp" />
+    <ClInclude Include="..\framework\Windows RawInput.hpp" />
+    <ClInclude Include="..\framework\Windows StandardOutputStream.hpp" />
+    <ClInclude Include="..\framework\Windows WindowConcepts Activation.hpp" />
+    <ClInclude Include="..\framework\Windows WindowConcepts CursorMovement.hpp" />
+    <ClInclude Include="..\framework\Windows WindowConcepts KeyInput.hpp" />
+    <ClInclude Include="..\framework\Windows WindowConcepts MouseKeyInput.hpp" />
+    <ClInclude Include="..\framework\Windows WindowConcepts Painting.hpp" />
+    <ClInclude Include="..\framework\Windows WindowConcepts Power Management.hpp" />
+    <ClInclude Include="..\framework\Windows WindowConcepts RawInput.hpp" />
+    <ClInclude Include="..\framework\Windows WindowConcepts Scrolling.hpp" />
+    <ClInclude Include="..\framework\Windows WindowConcepts Size.hpp" />
+    <ClInclude Include="..\framework\Windows WindowWithContext.hpp" />
+    <ClInclude Include="..\framework\Windows.hpp" />
+    <ClInclude Include="..\libTFX\ADF ASC.hpp" />
+    <ClInclude Include="..\libTFX\ADF Borders.hpp" />
+    <ClInclude Include="..\libTFX\ADF DAT.hpp" />
+    <ClInclude Include="..\libTFX\ADF INI.hpp" />
+    <ClInclude Include="..\libTFX\ADF Rasterizer.hpp" />
+    <ClInclude Include="..\libTFX\ADF RAW.hpp" />
+    <ClInclude Include="..\libTFX\ADF Shape executeBytecode.hpp" />
+    <ClInclude Include="..\libTFX\ADF Shape verifyBytecode.hpp" />
+    <ClInclude Include="..\libTFX\ADF Shape.hpp" />
+    <ClInclude Include="..\libTFX\ADF Supershape.hpp" />
+    <ClInclude Include="..\libTFX\ADF SupershapeList.hpp" />
+    <ClInclude Include="..\libTFX\ADF TargetList.hpp" />
+    <ClInclude Include="..\libTFX\ADF TXT.hpp" />
+    <ClInclude Include="..\libTFX\ADF World.hpp" />
+    <ClInclude Include="..\libTFX\COL.hpp" />
+    <ClInclude Include="..\libTFX\EF2000 DAT.hpp" />
+    <ClInclude Include="..\libTFX\EF2000 Shape.hpp" />
+    <ClInclude Include="..\libTFX\EF2000 SupershapeList.hpp" />
+    <ClInclude Include="..\libTFX\EF2000 TargetList.hpp" />
+    <ClInclude Include="..\libTFX\EF2000 World.hpp" />
+    <ClInclude Include="..\libTFX\EF2000v2 DAT.hpp" />
+    <ClInclude Include="..\libTFX\FileSystem.hpp" />
+    <ClInclude Include="..\libTFX\libTFX.hpp" />
+    <ClInclude Include="..\libTFX\SEF2000 DAT.hpp" />
+    <ClInclude Include="..\libTFX\ShapeList.hpp" />
+    <ClInclude Include="..\libTFX\TAW DAT.hpp" />
+    <ClInclude Include="TFX2Session.hpp" />
+    <ClInclude Include="TFX3Session.hpp" />
+    <ClInclude Include="TFXplorer.hpp" />
+    <ClInclude Include="TFXplorer tileOffsetsFarToNear.hpp" />
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+  <ImportGroup Label="ExtensionTargets">
+  </ImportGroup>
+</Project>

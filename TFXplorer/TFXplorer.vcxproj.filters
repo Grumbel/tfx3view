@@ -1,0 +1,335 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Filter Include="libTFX">
+      <UniqueIdentifier>{79052255-13d7-4744-a7fc-ecbd621e4b3c}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="framework">
+      <UniqueIdentifier>{be902b29-461a-40a0-95ad-fe17993542aa}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="3View">
+      <UniqueIdentifier>{5b67dd69-f3ee-4795-930d-d1a162c3b9ba}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="framework\algorithms">
+      <UniqueIdentifier>{920b13ef-b074-4967-96ef-ac862e8571a6}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="framework\internal">
+      <UniqueIdentifier>{ec2214b4-9065-4432-b219-8340fde1aef8}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="framework\Windows">
+      <UniqueIdentifier>{7c51c300-d024-412a-9823-40430061b2ff}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="framework\Windows\Window Concepts">
+      <UniqueIdentifier>{33fe5dc7-f93f-4b51-848b-d27e4decc4be}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\framework\COM.cpp">
+      <Filter>framework</Filter>
+    </ClCompile>
+    <ClCompile Include="..\framework\D3D9.cpp">
+      <Filter>framework</Filter>
+    </ClCompile>
+    <ClCompile Include="..\framework\framework.cpp">
+      <Filter>framework</Filter>
+    </ClCompile>
+    <ClCompile Include="..\framework\Graphics.cpp">
+      <Filter>framework</Filter>
+    </ClCompile>
+    <ClCompile Include="..\framework\Math.cpp">
+      <Filter>framework</Filter>
+    </ClCompile>
+    <ClCompile Include="..\framework\Memory.cpp">
+      <Filter>framework</Filter>
+    </ClCompile>
+    <ClCompile Include="..\framework\Text.cpp">
+      <Filter>framework</Filter>
+    </ClCompile>
+    <ClCompile Include="..\framework\Visual C++ 2010 internal helpers.cpp">
+      <Filter>framework</Filter>
+    </ClCompile>
+    <ClCompile Include="..\framework\WinAPI.cpp">
+      <Filter>framework</Filter>
+    </ClCompile>
+    <ClCompile Include="main.cpp" />
+    <ClCompile Include="TFXplorer.cpp" />
+    <ClCompile Include="TFX3Session.cpp" />
+    <ClCompile Include="..\framework\output streams.cpp">
+      <Filter>framework</Filter>
+    </ClCompile>
+    <ClCompile Include="..\framework\Windows StandardOutputStream.cpp">
+      <Filter>framework\Windows</Filter>
+    </ClCompile>
+    <ClCompile Include="TFX2Session.cpp" />
+    <ClCompile Include="..\framework\Text format.cpp">
+      <Filter>framework</Filter>
+    </ClCompile>
+    <ClCompile Include="..\libTFX\FileSystem.cpp">
+      <Filter>libTFX</Filter>
+    </ClCompile>
+    <ClCompile Include="..\libTFX\libTFX.cpp">
+      <Filter>libTFX</Filter>
+    </ClCompile>
+    <ClCompile Include="..\libTFX\SEF2000 DAT.cpp">
+      <Filter>libTFX</Filter>
+    </ClCompile>
+    <ClCompile Include="..\libTFX\ShapeList.cpp">
+      <Filter>libTFX</Filter>
+    </ClCompile>
+    <ClCompile Include="..\libTFX\TAW DAT.cpp">
+      <Filter>libTFX</Filter>
+    </ClCompile>
+    <ClCompile Include="..\libTFX\ADF ASC.cpp">
+      <Filter>libTFX</Filter>
+    </ClCompile>
+    <ClCompile Include="..\libTFX\ADF Borders.cpp">
+      <Filter>libTFX</Filter>
+    </ClCompile>
+    <ClCompile Include="..\libTFX\ADF INI.cpp">
+      <Filter>libTFX</Filter>
+    </ClCompile>
+    <ClCompile Include="..\libTFX\ADF Shape.cpp">
+      <Filter>libTFX</Filter>
+    </ClCompile>
+    <ClCompile Include="..\libTFX\ADF Supershape.cpp">
+      <Filter>libTFX</Filter>
+    </ClCompile>
+    <ClCompile Include="..\libTFX\ADF SupershapeList.cpp">
+      <Filter>libTFX</Filter>
+    </ClCompile>
+    <ClCompile Include="..\libTFX\ADF TargetList.cpp">
+      <Filter>libTFX</Filter>
+    </ClCompile>
+    <ClCompile Include="..\libTFX\ADF TXT.cpp">
+      <Filter>libTFX</Filter>
+    </ClCompile>
+    <ClCompile Include="..\libTFX\ADF World.cpp">
+      <Filter>libTFX</Filter>
+    </ClCompile>
+    <ClCompile Include="..\libTFX\EF2000 DAT.cpp">
+      <Filter>libTFX</Filter>
+    </ClCompile>
+    <ClCompile Include="..\libTFX\EF2000 SupershapeList.cpp">
+      <Filter>libTFX</Filter>
+    </ClCompile>
+    <ClCompile Include="..\libTFX\EF2000 TargetList.cpp">
+      <Filter>libTFX</Filter>
+    </ClCompile>
+    <ClCompile Include="..\libTFX\EF2000 World.cpp">
+      <Filter>libTFX</Filter>
+    </ClCompile>
+    <ClCompile Include="..\libTFX\EF2000v2 DAT.cpp">
+      <Filter>libTFX</Filter>
+    </ClCompile>
+    <ClCompile Include="..\3View\ThreeView D3D9Rasterizer.cpp">
+      <Filter>3View</Filter>
+    </ClCompile>
+    <ClCompile Include="..\framework\Windows RawInput.cpp">
+      <Filter>framework\Windows</Filter>
+    </ClCompile>
+    <ClCompile Include="..\framework\Windows.cpp">
+      <Filter>framework\Windows</Filter>
+    </ClCompile>
+    <ClCompile Include="..\framework\WinAPI RawInput.cpp">
+      <Filter>framework\Windows</Filter>
+    </ClCompile>
+    <ClCompile Include="..\framework\Windows Registry.cpp">
+      <Filter>framework\Windows</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\framework\COM.hpp">
+      <Filter>framework</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\D3D9.hpp">
+      <Filter>framework</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\framework.hpp">
+      <Filter>framework</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\Graphics.hpp">
+      <Filter>framework</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\Math.hpp">
+      <Filter>framework</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\Memory.hpp">
+      <Filter>framework</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\Text.hpp">
+      <Filter>framework</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\WinAPI.hpp">
+      <Filter>framework</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\algorithms\binaryFind.hpp">
+      <Filter>framework\algorithms</Filter>
+    </ClInclude>
+    <ClInclude Include="TFXplorer.hpp" />
+    <ClInclude Include="..\framework\internal\Direct3D 9.hpp">
+      <Filter>framework\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="TFX3Session.hpp" />
+    <ClInclude Include="..\framework\RangeWithCapacity.hpp">
+      <Filter>framework</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\output streams.hpp">
+      <Filter>framework</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\Windows WindowWithContext.hpp">
+      <Filter>framework\Windows</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\Windows WindowConcepts Activation.hpp">
+      <Filter>framework\Windows\Window Concepts</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\Windows WindowConcepts CursorMovement.hpp">
+      <Filter>framework\Windows\Window Concepts</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\Windows WindowConcepts KeyInput.hpp">
+      <Filter>framework\Windows\Window Concepts</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\Windows WindowConcepts MouseKeyInput.hpp">
+      <Filter>framework\Windows\Window Concepts</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\Windows WindowConcepts Power Management.hpp">
+      <Filter>framework\Windows\Window Concepts</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\Windows WindowConcepts RawInput.hpp">
+      <Filter>framework\Windows\Window Concepts</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\Windows WindowConcepts Scrolling.hpp">
+      <Filter>framework\Windows\Window Concepts</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\Windows WindowConcepts Size.hpp">
+      <Filter>framework\Windows\Window Concepts</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\Windows StandardOutputStream.hpp">
+      <Filter>framework\Windows</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\internal\Visual C++ run-time library.hpp">
+      <Filter>framework\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\internal\Visual C++ EXE.hpp">
+      <Filter>framework\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\internal\Visual C++ intrinsics.hpp">
+      <Filter>framework\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="TFX2Session.hpp" />
+    <ClInclude Include="..\framework\internal\Math Vector.hpp">
+      <Filter>framework\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\internal\Math Similarity.hpp">
+      <Filter>framework\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\internal\Math RigidMotion.hpp">
+      <Filter>framework\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\internal\Math Quaternion.hpp">
+      <Filter>framework\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\internal\Math Point.hpp">
+      <Filter>framework\internal</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libTFX\FileSystem.hpp">
+      <Filter>libTFX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libTFX\libTFX.hpp">
+      <Filter>libTFX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libTFX\SEF2000 DAT.hpp">
+      <Filter>libTFX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libTFX\ShapeList.hpp">
+      <Filter>libTFX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libTFX\TAW DAT.hpp">
+      <Filter>libTFX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libTFX\ADF ASC.hpp">
+      <Filter>libTFX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libTFX\ADF Borders.hpp">
+      <Filter>libTFX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libTFX\ADF DAT.hpp">
+      <Filter>libTFX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libTFX\ADF INI.hpp">
+      <Filter>libTFX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libTFX\ADF Rasterizer.hpp">
+      <Filter>libTFX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libTFX\ADF RAW.hpp">
+      <Filter>libTFX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libTFX\ADF Shape executeBytecode.hpp">
+      <Filter>libTFX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libTFX\ADF Shape verifyBytecode.hpp">
+      <Filter>libTFX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libTFX\ADF Shape.hpp">
+      <Filter>libTFX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libTFX\ADF Supershape.hpp">
+      <Filter>libTFX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libTFX\ADF SupershapeList.hpp">
+      <Filter>libTFX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libTFX\ADF TargetList.hpp">
+      <Filter>libTFX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libTFX\ADF TXT.hpp">
+      <Filter>libTFX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libTFX\ADF World.hpp">
+      <Filter>libTFX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libTFX\COL.hpp">
+      <Filter>libTFX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libTFX\EF2000 DAT.hpp">
+      <Filter>libTFX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libTFX\EF2000 Shape.hpp">
+      <Filter>libTFX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libTFX\EF2000 SupershapeList.hpp">
+      <Filter>libTFX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libTFX\EF2000 TargetList.hpp">
+      <Filter>libTFX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libTFX\EF2000 World.hpp">
+      <Filter>libTFX</Filter>
+    </ClInclude>
+    <ClInclude Include="..\libTFX\EF2000v2 DAT.hpp">
+      <Filter>libTFX</Filter>
+    </ClInclude>
+    <ClInclude Include="TFXplorer tileOffsetsFarToNear.hpp" />
+    <ClInclude Include="..\3View\ThreeView D3D9Rasterizer.hpp">
+      <Filter>3View</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\Formats BMP.hpp">
+      <Filter>framework</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\Windows WindowConcepts Painting.hpp">
+      <Filter>framework\Windows\Window Concepts</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\Windows RawInput.hpp">
+      <Filter>framework\Windows</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\Windows.hpp">
+      <Filter>framework\Windows</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\WinAPI RawInput.hpp">
+      <Filter>framework\Windows</Filter>
+    </ClInclude>
+    <ClInclude Include="..\framework\Windows Registry.hpp">
+      <Filter>framework\Windows</Filter>
+    </ClInclude>
+  </ItemGroup>
+</Project>

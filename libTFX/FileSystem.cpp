@@ -1,0 +1,157 @@
+#include "../framework/Text.hpp"
+
+#include "../framework/Windows.hpp"
+#include "../framework/output streams.hpp" // 'out' and 'errors'
+
+#include "libTFX.hpp"
+#include "FileSystem.hpp"
+
+#include "EF2000 DAT.hpp"
+#include "SEF2000 DAT.hpp"
+#include "EF2000v2 DAT.hpp"
+#include "ADF DAT.hpp"
+#include "TAW DAT.hpp"
+
+
+
+namespace libTFX {
+
+
+	namespace {
+
+		TFXMajorVersion const majorVersionFrom(
+			TFXVersion const version
+		) {
+			assert("invalid parameter", TFXVersion::_number > version);
+
+			if(TFXVersion::adf <= version) {
+				return TFXMajorVersion::tfx3;
+			} else if(TFXVersion::sef2000 <= version) {
+				return TFXMajorVersion::tfx2;
+			} else {
+				return TFXMajorVersion::tfx1;
+			}
+		}
+
+	} // namespace
+
+
+	// Constructor. Tries to load 'did.dat'.
+	FileSystem::FileSystem()
+		: myToPatchArchiveOrNull(nullptr)
+		, myToArchiveOrNull(nullptr)
+	{
+		try {
+			auto const toNewPatchArchive = new TAW::DATFile(N("did1st.dat"));
+			myToPatchArchiveOrNull = toNewPatchArchive;
+		} catch(...) {
+			out << "did1st.dat not opened; no patches will be considered\n";
+		}
+
+		try {
+			auto const toNewArchive = new TAW::DATFile(N("did.dat"));
+			myVersion = toNewArchive->tfxVersion();
+			myMajorVersion = majorVersionFrom(myVersion);
+			myToArchiveOrNull = toNewArchive;
+			return;
+		} catch(...) {
+			out << "did.dat not opened; loading extracted files\n";
+		}
+
+		// Usually, the .dat file stores the TFX version, too, which is crucial for decisions like what palettes to load. If the
+		//	.dat could not be loaded or is not desired to be loaded, we must use our own heuristics to identify the version.
+
+		// "lev\norway.asc" exists in TFX2, only.
+		if(Windows::isFileExistent(UTF16("lev\\norway.asc"))) {
+			myVersion = TFXVersion::ef2000;
+			myMajorVersion = TFXMajorVersion::tfx2;
+		}
+
+		// "lev\redsea.asc" exists in TFX3 only.
+		// TODO: Differentiate between ADF and TAW without 'did1st.dat'.
+		else if(Windows::isFileExistent(UTF16("lev\\redsea.asc"))) {
+
+			// 'did1st.dat' exists in ADF only.
+			if(nullptr != myToPatchArchiveOrNull) {
+				myVersion = TFXVersion::adf;
+			} else {
+				myVersion = TFXVersion::taw;
+			}
+			myMajorVersion = TFXMajorVersion::tfx3;
+
+		}
+
+		else {
+			myVersion = TFXVersion::tfx;
+			myMajorVersion = TFXMajorVersion::tfx1;
+		}
+	}
+
+	// Returns the TFX version, determined by the virtual file system.
+	TFXVersion FileSystem::tfxVersion() const {
+		return myVersion;
+	}
+
+	// Returns the major version of the given TFX version:
+	//		• 1 for TFX and Inferno;
+	//		• 2 for any EF2000 version; and
+	//		• 3 for ADF / TAW.
+	// Most branches in the program (e.g. file paths, color palette indices) differ for major versions only. Offering this
+	//	method simplifies these branches greatly.
+	TFXMajorVersion FileSystem::tfxMajorVersion() const {
+		return myMajorVersion;
+	}
+
+	// Returns the file at the given path.
+	Range<Byte const> const FileSystem::operator [] (
+		ASCIICharacter const * const toZeroTerminatedPath
+	) const {
+		return operator [] (Text::range(toZeroTerminatedPath));
+	}
+	Range<Byte const> const FileSystem::operator [] (
+		Range<ASCIICharacter const> const & filesPath
+	) const {
+
+		// Try to find the file in 'did1st.dat', if it has been loaded.
+		if(nullptr != myToPatchArchiveOrNull) {
+			try {
+				return (*myToPatchArchiveOrNull)[filesPath];
+			} catch(...) {
+				// Only few files are present in the archive, so there's no need to warn.
+			}
+		}
+
+		// Try to finde the file in 'did.dat', if it has been loaded.
+		if(nullptr != myToArchiveOrNull) {
+			try {
+				return (*myToArchiveOrNull)[filesPath];
+			} catch(...) {
+				// If playing with extracted did.dat (e.g. with TAW 2.0), not a single file will be found in the archive. Any
+				//	here flooded the output window.
+			}
+		}
+
+		// Try to find the extracted file.
+		{
+			if(TAW::DAT::Path::maximalASCIILength < lengthOf(filesPath)) {
+				Exception::raise("invalid file path (too long)");
+			}
+
+			// Convert the file path to a zero-terminated UTF-16 string for use with the WinAPI.
+			NativeCodeUnit filesPathNative[TAW::DAT::Path::maximalASCIILength + 1u];
+			Text::toUTF16(filesPath, range(filesPathNative));
+			filesPathNative[lengthOf(filesPath)] = N('\0');
+
+			try {
+				// TODO: memory leak; think about management
+				auto toFile = new Windows::ReadablyMappedFile(filesPathNative);
+				return toFile->range();
+			} catch(...) {
+				out << "file " << filesPath << " not found\n";
+				throw;
+			}
+		}
+	}
+
+
+} // namespace libTFX

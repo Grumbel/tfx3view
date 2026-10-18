@@ -1,0 +1,7 @@
+Required:
+• DirectX SDK June 2010 (http://www.microsoft.com/en-us/download/details.aspx?id=6812)
+• Windows Driver Kit 7.1.0 (http://www.microsoft.com/en-us/download/details.aspx?id=11800) (only for TFXplorer)
+
+32-bit versions can be compiled with Visual Studio 2010 only (for Windows XP compatibility).
+64-bit versions can be compiled with Visual Studio 2012 for Windows Desktop.
+Not yet tested with Visual Studio 2013.
