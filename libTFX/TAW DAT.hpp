@@ -1,6 +1,8 @@
 #pragma once
 
 #include "../framework/platform.hpp"
+#include "EF2000 DAT.hpp"
+#include "ADF DAT.hpp"
 
 namespace libTFX {
 
