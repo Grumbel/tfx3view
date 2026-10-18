@@ -261,7 +261,8 @@ int main(int argc, char ** argv) {
 		usage();
 		return 1;
 	} catch (...) {
-		errors << "fatal error opening or reading archive\n";
+		errors << "fatal error opening or reading archive\n"
+		          "(supported: EF2000 DOS/v2, Super EF2000, F-22 ADF, TAW did.dat)\n";
 		return 1;
 	}
 }

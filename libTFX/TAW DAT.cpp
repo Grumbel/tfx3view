@@ -12,6 +12,7 @@
 #include "TAW DAT.hpp"
 
 #include "../framework/Text.hpp"
+#include <cstdio>
 #include "../framework/algorithms/binaryFind.hpp"
 
 
@@ -84,6 +85,10 @@ namespace libTFX {
 				auto const & header = *reinterpret_cast<ArchiveHeader const *>(toFilesBeginning);
 
 				// Identify the .dat version and configure the hash functions accordingly.
+				// ArchiveHeader::Version stores a 4-byte tag at offset 8 of the file.
+				//   EF2000v2 (US package) obfuscates the tag: 1 ^ 0x35812B85
+				//   ADF / TAW use plain 2 / 3
+				//   Original EF2000 / TACTCOM / Super EF2000 (European DOS) often use plain 1
 				if(ArchiveHeader::Version::EF2000v2 == header.version) {
 					out << "identified an EF2000 v2.0 (U.S.) .dat file\n";
 					myTFXVersion = TFXVersion::ef2000v2;
@@ -96,8 +101,22 @@ namespace libTFX {
 					out << "identified an F-22 Total Air War .dat file\n";
 					myTFXVersion = TFXVersion::taw;
 					myHashSeed = 83u;
+				} else if(1u == static_cast<UnsignedInt4B>(header.version)) {
+					// Plain version tag 1: original EF2000 DOS / TACTCOM / Super EF2000 (non-US).
+					// Structure matches the ADF/TAW directory layout; hash seed matches EF2000v2.
+					out << "identified an EF2000 DOS .dat file (version tag 1)\n";
+					myTFXVersion = TFXVersion::ef2000;
+					myHashSeed = 36u;
 				} else {
-					Exception::raise("unidentified .dat file");
+					char buf[128];
+					std::snprintf(
+						buf, sizeof buf,
+						"unidentified .dat file (header version = 0x%08X; "
+						"expected 1, 2, 3, or 0x%08X for EF2000v2)",
+						static_cast<UnsignedInt4B>(header.version),
+						static_cast<UnsignedInt4B>(ArchiveHeader::Version::EF2000v2)
+					);
+					Exception::raise(buf);
 				}
 
 				if(TFXVersion::ef2000v2 == myTFXVersion) {
