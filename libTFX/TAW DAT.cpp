@@ -102,21 +102,49 @@ namespace libTFX {
 					myTFXVersion = TFXVersion::taw;
 					myHashSeed = 83u;
 				} else if(1u == static_cast<UnsignedInt4B>(header.version)) {
-					// Plain version tag 1: original EF2000 DOS / TACTCOM / Super EF2000 (non-US).
-					// Structure matches the ADF/TAW directory layout; hash seed matches EF2000v2.
+					// Plain version tag 1: some EF2000 packages store an explicit tag.
 					out << "identified an EF2000 DOS .dat file (version tag 1)\n";
 					myTFXVersion = TFXVersion::ef2000;
 					myHashSeed = 36u;
 				} else {
-					char buf[128];
-					std::snprintf(
-						buf, sizeof buf,
-						"unidentified .dat file (header version = 0x%08X; "
-						"expected 1, 2, 3, or 0x%08X for EF2000v2)",
-						static_cast<UnsignedInt4B>(header.version),
-						static_cast<UnsignedInt4B>(ArchiveHeader::Version::EF2000v2)
-					);
-					Exception::raise(buf);
+					// Original EF2000 DOS / TACTCOM: 8-byte header only (offset + two u16).
+					// Bytes at offset 8 are the start of the first payload, NOT a version tag
+					// (e.g. 0x00003693 in European EF2000). Accept if the names directory looks sane.
+					UnsignedInt4B const probeOffset = header.namesDirectoryOffsetInBytes;
+					bool looksLikeEF2000DOS = false;
+					if(probeOffset + sizeof(Directory) <= sizeOf(file)) {
+						auto const & dir = *reinterpret_cast<Directory const *>(toFilesBeginning + probeOffset);
+						UnsignedInt const nFiles = dir.numberOfFiles;
+						UnsignedInt const nDirs = dir.numberOfDirectoryNames;
+						UnsignedInt const nExts = dir.numberOfFileExtensions;
+						UnsignedInt const dSize = dir.dataSizeInBytes;
+						Size const entriesBytes = Size(nFiles) * sizeof(FileEntry);
+						if(0u < nFiles && nFiles <= maximalNumberOfFiles
+							&& nDirs <= maximalNumberOfDirectories
+							&& nExts <= maximalNumberOfFileExtensions
+							&& probeOffset + sizeof(Directory) + dSize + entriesBytes <= sizeOf(file)
+							&& dSize >= nDirs + nExts
+						) {
+							looksLikeEF2000DOS = true;
+						}
+					}
+					if(looksLikeEF2000DOS) {
+						out << "identified an EF2000 DOS .dat file (no version tag; "
+						       "names directory offset " << probeOffset << ")\n";
+						myTFXVersion = TFXVersion::ef2000;
+						myHashSeed = 36u;
+					} else {
+						char buf[192];
+						std::snprintf(
+							buf, sizeof buf,
+							"unidentified .dat file (bytes at +8 = 0x%08X; "
+							"expected version 1/2/3 or EF2000v2 0x%08X, "
+							"or a valid names directory for EF2000 DOS)",
+							static_cast<UnsignedInt4B>(header.version),
+							static_cast<UnsignedInt4B>(ArchiveHeader::Version::EF2000v2)
+						);
+						Exception::raise(buf);
+					}
 				}
 
 				if(TFXVersion::ef2000v2 == myTFXVersion) {
