@@ -41,49 +41,73 @@ namespace libTFX {
 		: myToPatchArchiveOrNull(nullptr)
 		, myToArchiveOrNull(nullptr)
 	{
-		try {
-			auto const toNewPatchArchive = new TAW::DATFile(N("did1st.dat"));
-			myToPatchArchiveOrNull = toNewPatchArchive;
-		} catch(...) {
-			out << "did1st.dat not opened; no patches will be considered\n";
+		// Optional patch archive — only try if present (avoids noisy open errors).
+		if(Platform::isFileExistent(N("did1st.dat"))) {
+			try {
+				myToPatchArchiveOrNull = new TAW::DATFile(N("did1st.dat"));
+				out << "using patch archive did1st.dat\n";
+			} catch(...) {
+				out << "warning: did1st.dat present but could not be loaded; ignoring patches\n";
+				myToPatchArchiveOrNull = nullptr;
+			}
 		}
 
-		try {
-			auto const toNewArchive = new TAW::DATFile(N("did.dat"));
-			myVersion = toNewArchive->tfxVersion();
-			myMajorVersion = majorVersionFrom(myVersion);
-			myToArchiveOrNull = toNewArchive;
-			return;
-		} catch(...) {
-			out << "did.dat not opened; loading extracted files\n";
+		if(Platform::isFileExistent(N("did.dat"))) {
+			try {
+				auto const toNewArchive = new TAW::DATFile(N("did.dat"));
+				myVersion = toNewArchive->tfxVersion();
+				myMajorVersion = majorVersionFrom(myVersion);
+				myToArchiveOrNull = toNewArchive;
+				out << "using archive did.dat\n";
+				return;
+			} catch(...) {
+				out << "warning: did.dat present but could not be loaded; falling back to extracted files\n";
+			}
+		} else {
+			out << "did.dat not found in current directory; looking for extracted game files\n";
 		}
 
 		// Usually, the .dat file stores the TFX version, too, which is crucial for decisions like what palettes to load. If the
 		//	.dat could not be loaded or is not desired to be loaded, we must use our own heuristics to identify the version.
 
-		// "lev\norway.asc" exists in TFX2, only.
+		// "lev/norway.asc" exists in TFX2, only.
 		if(Platform::isFileExistent(N("lev/norway.asc"))) {
 			myVersion = TFXVersion::ef2000;
 			myMajorVersion = TFXMajorVersion::tfx2;
+			out << "detected EF2000-style tree (lev/norway.asc)\n";
 		}
 
-		// "lev\redsea.asc" exists in TFX3 only.
+		// "lev/redsea.asc" exists in TFX3 only.
 		// TODO: Differentiate between ADF and TAW without 'did1st.dat'.
 		else if(Platform::isFileExistent(N("lev/redsea.asc"))) {
 
 			// 'did1st.dat' exists in ADF only.
 			if(nullptr != myToPatchArchiveOrNull) {
 				myVersion = TFXVersion::adf;
+				out << "detected F-22 ADF-style tree (lev/redsea.asc + did1st.dat)\n";
 			} else {
 				myVersion = TFXVersion::taw;
+				out << "detected F-22 TAW-style tree (lev/redsea.asc)\n";
 			}
 			myMajorVersion = TFXMajorVersion::tfx3;
 
 		}
-
+		// Extracted shapes alone: allow opening .3 if 3/ exists (still need INI tables for textures).
+		else if(Platform::isFileExistent(N("3/init3d.txt"))) {
+			myVersion = TFXVersion::ef2000;
+			myMajorVersion = TFXMajorVersion::tfx2;
+			out << "detected EF2000 extracted shapes (3/init3d.txt)\n";
+		}
+		else if(Platform::isFileExistent(N("3/red1200.ini"))) {
+			myVersion = TFXVersion::taw;
+			myMajorVersion = TFXMajorVersion::tfx3;
+			out << "detected TAW extracted shapes (3/red1200.ini)\n";
+		}
 		else {
 			myVersion = TFXVersion::tfx;
 			myMajorVersion = TFXMajorVersion::tfx1;
+			out << "warning: could not detect game version — no did.dat, lev/, or 3/*.ini in the current directory\n"
+			       "         run 3view from the game PROGRAM directory, or extract data with tfxdat first\n";
 		}
 	}
 
@@ -158,7 +182,9 @@ namespace libTFX {
 				auto toFile = new Platform::ReadablyMappedFile(filesPathNative);
 				return toFile->range();
 			} catch(...) {
-				out << "file " << filesPath << " not found\n";
+				out << "file not found in archive or on disk: ";
+				out.append(filesPath);
+				out << "\n";
 				throw;
 			}
 		}

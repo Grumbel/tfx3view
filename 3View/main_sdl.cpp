@@ -136,7 +136,10 @@ SignedInt main(int argc, char ** argv) {
 
 	if (argc < 2) {
 		out << "usage: 3view <path-to-.3-file>\n"
-		       "Run from a game directory containing did.dat or extracted 3/ files.\n";
+		       "\n"
+		       "Run with the current directory set to the game PROGRAM folder\n"
+		       "(the one that contains did.dat and/or extracted 3/).\n"
+		       "Extract archives with: tfxdat extract did.dat -o . 3/shape.3\n";
 		return 1;
 	}
 
@@ -164,15 +167,16 @@ SignedInt main(int argc, char ** argv) {
 
 	try {
 		libTFX::FileSystem files;
-		out << "TFX version detected via file system\n";
+		out << "file system ready (major version "
+		    << UnsignedInt(files.tfxMajorVersion()) << ")\n";
 
 		// ThreeDFiles loads palette/texture INI tables from the game tree.
 		// Required for shape texture slots; without game data this throws.
 		libTFX::ADF::ThreeDFiles threeDFilesPerTimeOfDay(files);
 
+		out << "opening shape: " << argv[1] << "\n";
 		Platform::ReadablyMappedFile shapeFile(argv[1]);
-		out << "loading shape " << argv[1]
-		    << " (" << lengthOf(shapeFile.range()) << " bytes)\n";
+		out << "loaded shape (" << lengthOf(shapeFile.range()) << " bytes)\n";
 
 		libTFX::ADF::Shape shape(
 			shapeFile.range(),
@@ -256,7 +260,19 @@ SignedInt main(int argc, char ** argv) {
 			SDL_Delay(16);
 		}
 	} catch (...) {
-		errors << "fatal error while running 3View (missing did.dat / 3/*.ini / bad shape?)\n";
+		errors << "\n"
+		          "3view failed.\n"
+		          "Typical causes:\n"
+		          "  • shape path wrong or unreadable (see 'cannot open file' above)\n"
+		          "  • working directory is not the game PROGRAM folder\n"
+		          "  • did.dat missing and no extracted 3/init3d.txt or 3/red*.ini\n"
+		          "  • shape extracted without palette/INI tables\n"
+		          "\n"
+		          "Try:\n"
+		          "  cd /path/to/game/PROGRAM\n"
+		          "  tfxdat extract did.dat -o . --paths /path/to/ef2000-shapes.paths\n"
+		          "  3view 3/efa.3\n"
+		          "or pass an absolute path to a .3 file while cwd is the game root.\n";
 		SDL_DestroyWindow(window);
 		SDL_Quit();
 		return 1;

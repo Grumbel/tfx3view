@@ -35,3 +35,7 @@ Then view:
 - Texture/palette in GLES2
 - Grow path lists / optional hash reverse from known name dictionaries
 - Projection parity
+
+## Error messages (009)
+
+MappedFile includes path+errno; FileSystem probes before open; version heuristics for 3/init3d.txt; clearer 3view fatal help.

@@ -238,7 +238,7 @@ namespace libTFX {
 			result.id = Rasterizer::TextureIdentifier::from(name);
 
 			// All standard texture maps are stored as .tm files in the directory given in the 'tm' property of the 3D file's
-			//	[dir] section; and are of type 256×192, indexed.
+			//	[dir] section; and are of type 256ï¿½192, indexed.
 			ASCIICharacter pathBuffer[256];
 			auto const dirNameLength = Text::lengthOf(dir.tm);
 			auto const nameLength = lengthOf(name);
@@ -250,7 +250,7 @@ namespace libTFX {
 			pathBuffer[dirNameLength + 1 + nameLength + 2] = 'm';
 			result.texels = files[range(pathBuffer, pathBuffer + dirNameLength + 1 + nameLength + 3)];
 
-			// 256×192 i8 => 49,152 B
+			// 256ï¿½192 i8 => 49,152ï¿½B
 			if(49152u != sizeOf(result.texels)) {
 				Exception::raise(".tm file size not 48 KiB");
 			}
@@ -389,8 +389,21 @@ namespace libTFX {
 				assert("invalid TFX version", capacityOf(filesPathsPerMajorVersionAndTimeOfDay) > files.tfxMajorVersion());
 				auto const toFilename = filesPathsPerMajorVersionAndTimeOfDay[files.tfxMajorVersion()][timeOfDay];
 
-				// The file system will return raw bytes, while the file is actually ASCII.
-				return reinterpreted<ASCIICharacter const>(files[toFilename]);
+				if(Text::equal(Text::range(toFilename), Text::range("<unknown>"))) {
+					Exception::raise(
+						"cannot load palette/texture tables: game version was not detected "
+						"(need did.dat or extracted 3/init3d.txt / 3/red*.ini next to the working directory)"
+					);
+				}
+
+				try {
+					// The file system will return raw bytes, while the file is actually ASCII.
+					return reinterpreted<ASCIICharacter const>(files[toFilename]);
+				} catch(...) {
+					errors << "missing required table file: " << toFilename << "\n"
+					          "  (EF2000 expects 3\\init3d.txt; TAW expects 3\\red*.ini)\n";
+					throw;
+				}
 			}
 
 		} // namespace
