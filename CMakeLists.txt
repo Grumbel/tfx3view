@@ -83,12 +83,19 @@ endif()
 message(STATUS "tfx3view system=${CMAKE_SYSTEM_NAME} proc=${CMAKE_SYSTEM_PROCESSOR}")
 
 # ---------------------------------------------------------------------------
-# tfxdat — DAT archive list / extract / dump (no SDL)
+# tfxdat — DAT archive list / extract / dump (no SDL, no Rasterizer)
 # ---------------------------------------------------------------------------
-add_executable(tfxdat
-	${FRAMEWORK_PORTABLE} ${FRAMEWORK_LINUX} ${LIBTFX_SOURCES}
+# Only the DAT stack + framework. Full LIBTFX_SOURCES pulls ADF Shape /
+# executeBytecode which need a Rasterizer implementation (3view only).
+set(TFXDAT_SOURCES
+	${FRAMEWORK_PORTABLE} ${FRAMEWORK_LINUX}
+	"libTFX/TAW DAT.cpp"
+	"libTFX/EF2000 DAT.cpp"
+	"libTFX/EF2000v2 DAT.cpp"
+	"libTFX/SEF2000 DAT.cpp"
 	tools/tfxdat.cpp
 )
+add_executable(tfxdat ${TFXDAT_SOURCES})
 tfx3view_defs(tfxdat)
 target_link_libraries(tfxdat PRIVATE m dl pthread)
 install(TARGETS tfxdat RUNTIME DESTINATION bin)
