@@ -26,7 +26,8 @@ namespace libTFX {
 
 			if(TFXVersion::adf <= version) {
 				return TFXMajorVersion::tfx3;
-			} else if(TFXVersion::sef2000 <= version) {
+			} else if(TFXVersion::ef2000 <= version) {
+				// ef2000, sef2000, ef2000v2 all share TFX2 paths (3\\init3d.txt)
 				return TFXMajorVersion::tfx2;
 			} else {
 				return TFXMajorVersion::tfx1;
