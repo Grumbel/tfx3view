@@ -35,16 +35,18 @@ namespace {
 			"  tfxdat dump   <archive.dat> -o <outdir>\n"
 			"  tfxdat lookup <archive.dat> <path> [path...]\n"
 			"  tfxdat lookup <archive.dat> --paths <listfile>\n"
-			"  tfxdat extract <archive.dat> -o <outdir> <path> [path...]\n"
-			"  tfxdat extract <archive.dat> -o <outdir> --paths <listfile>\n"
+			"  tfxdat extract  <archive.dat> -o <outdir> <path> [path...]\n"
+			"  tfxdat extract  <archive.dat> -o <outdir> --paths <listfile>\n"
+			"  tfxdat textures <archive.dat> -o <outdir> [init-path...]\n"
 			"\n"
 			"Paths use game syntax with backslashes, e.g. 3\\\\efa.3 or 3/efa.3\n"
 			"(slashes are accepted and converted).\n"
 			"\n"
-			"list    — archive version, directory/extension tables, entry count\n"
-			"dump    — write every member as hash_XXXXXXXX.bin (names unknown)\n"
-			"lookup  — test which known paths exist (dictionary reverse lookup)\n"
-			"extract — pull known paths by hash lookup\n"
+			"list     — archive version, directory/extension tables, entry count\n"
+			"dump     — write every member as hash_XXXXXXXX.bin (names unknown)\n"
+			"lookup   — test which known paths exist (dictionary reverse lookup)\n"
+			"extract  — pull known paths by hash lookup\n"
+			"textures — parse 3\\init3d.txt / red*.ini and extract referenced .tm/.raw\n"
 			"\n"
 			"Path dictionaries under tools/:\n"
 			"  ef2000-support.paths  palettes + 3\\init3d.txt\n"
@@ -220,7 +222,187 @@ namespace {
 		return fail == 0 ? 0 : 1;
 	}
 
-std::vector<std::string> readPathList(char const * path) {
+
+	// Lower-case ASCII in place (INI section/property names are case-insensitive).
+	void toLowerAscii(std::string & s) {
+		for (char & c : s) {
+			if (c >= 'A' && c <= 'Z') c = char(c - 'A' + 'a');
+		}
+	}
+
+	// Parse a TFX 3D table (init3d.txt / red*.ini) for [dir] tm= and [globaltextures] slots.
+	// Returns game paths for .tm (indices 0..100) and agp\*.raw (indices > 100).
+	// Does not load texel data — only path strings for archive lookup.
+	std::vector<std::string> texturePathsFrom3DTable(Range<ASCIICharacter const> text) {
+		std::vector<std::string> paths;
+		std::string section;
+		std::string tmDir; // e.g. "red1400" or "tm"
+
+		auto skipWs = [&](ASCIICharacter const *& p, ASCIICharacter const * end) {
+			while (p < end && (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n')) ++p;
+		};
+
+		ASCIICharacter const * p = text.toBeginning;
+		ASCIICharacter const * end = text.toEnd;
+		while (p < end) {
+			skipWs(p, end);
+			if (p >= end) break;
+
+			if (*p == '[') {
+				++p;
+				ASCIICharacter const * start = p;
+				while (p < end && *p != ']' && *p != '\n' && *p != '\r') ++p;
+				section.assign(start, p);
+				toLowerAscii(section);
+				if (p < end && *p == ']') ++p;
+				continue;
+			}
+
+			// property name
+			ASCIICharacter const * nameStart = p;
+			while (p < end && *p != '=' && *p != '\n' && *p != '\r' && *p != ' ' && *p != '\t') ++p;
+			std::string name(nameStart, p);
+			toLowerAscii(name);
+			skipWs(p, end);
+			if (p >= end || *p != '=') {
+				// skip rest of line
+				while (p < end && *p != '\n' && *p != '\r') ++p;
+				continue;
+			}
+			++p; // skip '='
+			skipWs(p, end);
+			ASCIICharacter const * valStart = p;
+			while (p < end && *p != '\n' && *p != '\r') ++p;
+			// trim trailing space
+			ASCIICharacter const * valEnd = p;
+			while (valEnd > valStart && (valEnd[-1] == ' ' || valEnd[-1] == '\t')) --valEnd;
+			std::string value(valStart, valEnd);
+			toLowerAscii(value);
+
+			if (section == "dir" && name == "tm") {
+				tmDir = value;
+				// ensure trailing backslash is not present
+				while (!tmDir.empty() && (tmDir.back() == '\\' || tmDir.back() == '/'))
+					tmDir.pop_back();
+			} else if (section == "globaltextures" && !value.empty()) {
+				// Property name is the slot index (decimal).
+				unsigned index = 0;
+				bool ok = true;
+				for (char c : name) {
+					if (c < '0' || c > '9') { ok = false; break; }
+					index = index * 10u + unsigned(c - '0');
+				}
+				if (!ok) continue;
+				if (value.size() > 8) value.resize(8);
+
+				std::string gamePath;
+				if (index <= 100u) {
+					if (tmDir.empty()) {
+						// Cannot form path yet; skip (same rule as ThreeDFile).
+						continue;
+					}
+					gamePath = tmDir + "\\" + value + ".tm";
+				} else {
+					gamePath = std::string("agp\\") + value + ".raw";
+				}
+				paths.push_back(gamePath);
+			}
+		}
+		return paths;
+	}
+
+	// Default 3D table paths tried when the user does not pass any.
+	std::vector<std::string> default3DTablePaths(libTFX::TFXVersion version) {
+		using libTFX::TFXVersion;
+		std::vector<std::string> r;
+		if (version == TFXVersion::adf || version == TFXVersion::taw) {
+			static char const * const taw[] = {
+				"3\\red1200.ini", "3\\red1400.ini", "3\\red0600.ini",
+				"3\\red0800.ini", "3\\red1000.ini", "3\\red1600.ini",
+				"3\\red1800.ini", "3\\red2000.ini", "3\\redmoon.ini", "3\\rednomo.ini"
+			};
+			for (auto * s : taw) r.push_back(s);
+		} else {
+			// EF2000 / Super EF2000 / TFX2: single init3d.txt
+			r.push_back("3\\init3d.txt");
+		}
+		return r;
+	}
+
+	int cmdTextures(char const * archive, char const * outdir, std::vector<std::string> const & initPathsIn) {
+		libTFX::TAW::DATFile dat(archive);
+		if (!mkdir_p(outdir)) {
+			std::fprintf(stderr, "cannot create %s\n", outdir);
+			return 1;
+		}
+
+		std::vector<std::string> initPaths = initPathsIn;
+		if (initPaths.empty()) {
+			initPaths = default3DTablePaths(dat.tfxVersion());
+		}
+
+		Number tablesOk = 0, tablesFail = 0;
+		Number texOk = 0, texFail = 0;
+		std::vector<std::string> allTexPaths;
+
+		for (auto const & raw : initPaths) {
+			std::string game = toGamePath(raw.c_str());
+			try {
+				auto const data = dat[Text::range(game.c_str())];
+				std::string fs = std::string(outdir) + "/" + toFsPath(game);
+				if (!writeFile(fs, data)) {
+					++tablesFail;
+					continue;
+				}
+				out << "table " << game.c_str() << " (" << sizeOf(data) << " bytes)\n";
+				++tablesOk;
+
+				auto texPaths = texturePathsFrom3DTable(reinterpreted<ASCIICharacter const>(data));
+				out << "  " << texPaths.size() << " texture path(s) from [globaltextures]\n";
+				for (auto const & tp : texPaths) {
+					allTexPaths.push_back(tp);
+				}
+			} catch (...) {
+				out << "miss table " << game.c_str() << "\n";
+				++tablesFail;
+			}
+		}
+
+		// Deduplicate while preserving order.
+		{
+			std::vector<std::string> unique;
+			for (auto const & p : allTexPaths) {
+				bool seen = false;
+				for (auto const & u : unique) {
+					if (u == p) { seen = true; break; }
+				}
+				if (!seen) unique.push_back(p);
+			}
+			allTexPaths.swap(unique);
+		}
+
+		for (auto const & game : allTexPaths) {
+			try {
+				auto const data = dat[Text::range(game.c_str())];
+				std::string fs = std::string(outdir) + "/" + toFsPath(game);
+				if (writeFile(fs, data)) {
+					out << "ok   " << game.c_str() << " (" << sizeOf(data) << " bytes)\n";
+					++texOk;
+				} else {
+					++texFail;
+				}
+			} catch (...) {
+				out << "miss " << game.c_str() << "\n";
+				++texFail;
+			}
+		}
+
+		out << "tables " << tablesOk << " ok / " << tablesFail << " miss; "
+		       "textures " << texOk << " ok / " << texFail << " miss\n";
+		return (tablesOk == 0) ? 1 : 0;
+	}
+
+	std::vector<std::string> readPathList(char const * path) {
 		std::vector<std::string> r;
 		FILE * f = std::fopen(path, "r");
 		if (!f) {
@@ -316,6 +498,22 @@ int main(int argc, char ** argv) {
 				return 1;
 			}
 			return cmdExtract(archive, outdir, paths);
+		}
+		if (0 == std::strcmp(cmd, "textures")) {
+			char const * outdir = nullptr;
+			std::vector<std::string> initPaths;
+			for (int i = 3; i < argc; ++i) {
+				if (0 == std::strcmp(argv[i], "-o") && i + 1 < argc) {
+					outdir = argv[++i];
+				} else {
+					initPaths.push_back(argv[i]);
+				}
+			}
+			if (!outdir) {
+				usage();
+				return 1;
+			}
+			return cmdTextures(archive, outdir, initPaths);
 		}
 		usage();
 		return 1;

@@ -4,51 +4,48 @@
 
 See `git log -1`.
 
-## Build (verified earlier)
+## Build
 
 ```bash
 nix build -L .
 # result/bin/3view   result/bin/tfxdat
 ```
 
-## tfxdat
-
-DAT archives store **hashes**, not full path strings. Use:
+## Recommended extract for viewing EF2000 shapes
 
 ```bash
-tfxdat list   did.dat
-tfxdat lookup did.dat --paths tools/ef2000-support.paths
-tfxdat lookup did.dat --paths tools/ef2000-shapes.paths
-tfxdat dump   did.dat -o dump/          # every entry → hash_XXXXXXXX.bin
-tfxdat extract did.dat -o . --paths tools/ef2000-support.paths
-tfxdat extract did.dat -o out --paths tools/ef2000-shapes.paths
-tfxdat extract did.dat -o out 3/efa1.3
-```
-
-Then view (cwd = game PROGRAM folder with did.dat, or extracted support files):
-
-```bash
+# cwd = game PROGRAM folder (contains did.dat)
+tfxdat extract  did.dat -o . --paths tools/ef2000-support.paths   # palettes + init3d
+tfxdat textures did.dat -o .                                      # all .tm/.raw from init3d
+tfxdat extract  did.dat -o out 3/efa1.3
 ./result/bin/3view out/3/efa1.3
 ```
 
-Path dictionaries in `tools/`:
-- `ef2000-support.paths` — palettes + `3\init3d.txt`
-- `ef2000-shapes.paths` — aircraft / effect shapes (incl. efa1)
-- `taw-support.paths` — TAW/ADF red*.ini + *pal.col
+`tfxdat textures` parses `[dir] tm=` and `[globaltextures]` from `3\init3d.txt`
+(or TAW `3\red*.ini`) and extracts `tm_dir\name.tm` / `agp\name.raw`.
+
+## tfxdat commands
+
+```bash
+tfxdat list     did.dat
+tfxdat lookup   did.dat --paths tools/ef2000-shapes.paths
+tfxdat dump     did.dat -o dump/
+tfxdat extract  did.dat -o out --paths tools/ef2000-shapes.paths
+tfxdat textures did.dat -o .
+```
 
 ## Done
 
-- GLES2 textures (palette i8 + true-colour AGP, portion cache)
-- Version-aware .col palette paths (EF2000 vs TAW); reload + clear cache on ToD/NV change
-- Path dictionaries + `tfxdat lookup` for hash reverse via known names
+- GLES2 textures + version-aware palettes
+- Path dictionaries + `tfxdat lookup`
+- `tfxdat textures` — init3d / red*.ini → extract referenced .tm/.raw
 
 ## Next
 
-- Grow path lists further (parse init3d globaltextures → extract .tm names automatically)
 - Projection parity (compare with D3D9 projection constants)
 - Font / text rasterization in GLES2
 - Screenshot implementation
-- Optional: `tfxdat extract-textures` that reads 3/init3d.txt [dir].tm + [globaltextures] and extracts those .tm files
+- Optional: also extract palette files from `textures` command for convenience
 
 ## Error messages (009)
 
