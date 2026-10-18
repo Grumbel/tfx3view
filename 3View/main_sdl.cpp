@@ -79,19 +79,6 @@ namespace {
 		}
 		return names;
 	}
-
-	// Path list fallback when ssinfo is missing (EF2000 partial dict).
-	std::vector<std::string> catalogFromPathHints() {
-		static char const * const hints[] = {
-			"efa", "efa1", "new_efa", "new_efa1", "mig29", "mig29c", "su27", "f15",
-			"f16", "f18", "tornado", "jaguar", "harrier", "a10", "b52", "kc135",
-			"awacs", "chinook", "apache", "hind", "hip", "tank", "truck", "sam"
-		};
-		std::vector<std::string> names;
-		for (auto * h : hints) names.push_back(h);
-		return names;
-	}
-
 	std::string shapePathFor(std::string const & id) {
 		return std::string("3\\") + id + ".3";
 	}
@@ -183,18 +170,6 @@ namespace {
 		s.timeOfDay = static_cast<libTFX::ADF::TimeOfDay>(t);
 		out << "time of day: " << libTFX::ADF::asString(s.timeOfDay) << "\n";
 	}
-
-	void cycleTimeOfDayBack(ViewerState & s) {
-		UnsignedInt t = static_cast<UnsignedInt>(s.timeOfDay);
-		if (t == 0) {
-			t = static_cast<UnsignedInt>(libTFX::ADF::TimeOfDay::_number) - 1u;
-		} else {
-			--t;
-		}
-		s.timeOfDay = static_cast<libTFX::ADF::TimeOfDay>(t);
-		out << "time of day: " << libTFX::ADF::asString(s.timeOfDay) << "\n";
-	}
-
 	// Continuous axes + edge-triggered buttons. Call once per frame after PollEvent.
 	void applyGamepad(Gamepad & gp, ViewerState & s, ThreeView::GLES2Rasterizer & rast, float dt) {
 		if (!gp.pad) return;
