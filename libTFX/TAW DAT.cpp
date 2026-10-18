@@ -352,7 +352,12 @@ namespace libTFX {
 		Range<Byte const> const DATFile::operator [] (
 			Range<ASCIICharacter const> const & name
 		) const {
-			auto const requestedHash = DAT::computeHashOf(pathFromString(name), myHashSeed);
+			auto const path = pathFromString(name);
+			// Original / Super EF2000 (DOS) use the SEF2000 hash; ADF/TAW/EF2000v2 use the seeded TAW hash.
+			DAT::Hash const requestedHash =
+				(TFXVersion::ef2000 == myTFXVersion)
+					? SEF2000::DAT::computeHashOf(path)
+					: DAT::computeHashOf(path, myHashSeed);
 
 			// Perform a binary search for the hash in the array. This will, however, also return the suggested insertion
 			//	position even if the hash does not yet exist.

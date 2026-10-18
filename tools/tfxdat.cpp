@@ -74,7 +74,16 @@ namespace {
 			char c = *s;
 			if (c == '/') c = '\\';
 			if (c >= 'A' && c <= 'Z') c = char(c - 'A' + 'a');
+			// Collapse runs of backslashes (shell '3\\\\name.3' → 3\\name.3)
+			if (c == '\\' && !r.empty() && r.back() == '\\') continue;
 			r.push_back(c);
+		}
+		// Bare "foo.3" → try under 3\\ (EF2000 shapes live there)
+		if (r.find('\\') == std::string::npos) {
+			auto dot = r.find_last_of('.');
+			if (dot != std::string::npos && r.substr(dot) == ".3") {
+				r = "3\\" + r;
+			}
 		}
 		return r;
 	}
