@@ -222,7 +222,8 @@ SignedInt main(int argc, char ** argv) {
 			}
 
 			rasterizer.onProjectionChanged(state.zoom);
-			rasterizer.beginPureRasterization(state.timeOfDay, state.nightVision, true);
+			rasterizer.beginPureRasterization(state.timeOfDay, state.nightVision, true,
+				&threeDFilesPerTimeOfDay[state.timeOfDay]);
 
 			auto const worldToView = computeWorldToView(state);
 			auto const viewersDistance = SignedInt2B(rounded(originOf(worldToView).z));

@@ -4,7 +4,7 @@
 
 See `git log -1`.
 
-## Build (verified earlier)
+## Build (verified)
 
 ```bash
 nix build -L .
@@ -30,11 +30,23 @@ Then view:
 
 (cwd should still allow FileSystem to find palettes / remaining game data.)
 
+## Done this session
+
+- **GLES2 textures**: `useTexture` / `useTexturePortion` / textured triangles & quads
+  - Palette-mapped `i8_256x192` (.tm) expanded to RGBA via current .col palette
+  - Reinterpreted path (shadows/clouds: 0–31 black alpha, 32–63 white alpha)
+  - True-colour AGP formats (RGB / BGRC) expanded to RGBA
+  - Texture cache keyed by (id, portion, reinterpreted); binds GL texture + UV shader
+  - `beginPureRasterization` takes optional `ThreeDFile const *` so slots resolve per time-of-day
+  - `main_sdl` passes `&threeDFilesPerTimeOfDay[state.timeOfDay]`
+
 ## Next
 
-- Texture/palette in GLES2
 - Grow path lists / optional hash reverse from known name dictionaries
-- Projection parity
+- Projection parity (compare with D3D9 projection constants)
+- Font / text rasterization in GLES2
+- Screenshot implementation
+- Invalidate texture cache when palette / night-vision changes mid-session (currently palette is fixed at ctor)
 
 ## Error messages (009)
 

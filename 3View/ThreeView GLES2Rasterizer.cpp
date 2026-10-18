@@ -4,49 +4,103 @@
 #include "../libTFX/libTFX.hpp"
 #include "../libTFX/COL.hpp"
 #include "../libTFX/ADF Rasterizer.hpp"
+#include "../libTFX/ADF INI.hpp"
 #include "ThreeView GLES2Rasterizer.hpp"
 #include <SDL.h>
 #include <SDL_opengles2.h>
 #include <cmath>
 #include <cstring>
+#include <vector>
 
 extern ASCIIStreamWriter out;
 extern ASCIIStreamWriter errors;
 
 namespace ThreeView {
 namespace {
-	char const * vsSrc =
+	char const * vsFlat =
 		"attribute vec3 aPos;\nattribute vec4 aCol;\nvarying vec4 vCol;\n"
 		"void main(){gl_Position=vec4(aPos,1.0);vCol=aCol;}\n";
-	char const * fsSrc =
+	char const * fsFlat =
 		"precision mediump float;\nvarying vec4 vCol;\n"
 		"void main(){gl_FragColor=vCol;}\n";
-	UnsignedInt compile(UnsignedInt type, char const * src) {
+	char const * vsTex =
+		"attribute vec3 aPos;\nattribute vec4 aCol;\nattribute vec2 aUV;\n"
+		"varying vec4 vCol;\nvarying vec2 vUV;\n"
+		"void main(){gl_Position=vec4(aPos,1.0);vCol=aCol;vUV=aUV;}\n";
+	char const * fsTex =
+		"precision mediump float;\nvarying vec4 vCol;\nvarying vec2 vUV;\n"
+		"uniform sampler2D uTex;\n"
+		"void main(){vec4 t=texture2D(uTex,vUV);gl_FragColor=t*vCol;}\n";
+
+	UnsignedInt compileShader(UnsignedInt type, char const * src) {
 		UnsignedInt s = glCreateShader(type);
 		glShaderSource(s, 1, &src, nullptr);
 		glCompileShader(s);
+		GLint ok = 0;
+		glGetShaderiv(s, GL_COMPILE_STATUS, &ok);
+		if (!ok) {
+			char log[512];
+			glGetShaderInfoLog(s, 512, nullptr, log);
+			errors << "GLES2 shader compile: " << log << "\n";
+		}
 		return s;
 	}
-	// TFX view space: +Z is in front of the camera (see libTFX text culling: skip if z <= 0).
-	// Map eye-space point to GLES NDC with a simple perspective divide.
+	UnsignedInt linkProgram(char const * vs, char const * fs) {
+		UnsignedInt p = glCreateProgram();
+		UnsignedInt v = compileShader(GL_VERTEX_SHADER, vs);
+		UnsignedInt f = compileShader(GL_FRAGMENT_SHADER, fs);
+		glAttachShader(p, v);
+		glAttachShader(p, f);
+		glBindAttribLocation(p, 0, "aPos");
+		glBindAttribLocation(p, 1, "aCol");
+		glBindAttribLocation(p, 2, "aUV");
+		glLinkProgram(p);
+		GLint ok = 0;
+		glGetProgramiv(p, GL_LINK_STATUS, &ok);
+		if (!ok) {
+			char log[512];
+			glGetProgramInfoLog(p, 512, nullptr, log);
+			errors << "GLES2 program link: " << log << "\n";
+		}
+		glDeleteShader(v);
+		glDeleteShader(f);
+		return p;
+	}
+
+	// TFX view space: +Z is in front of the camera.
 	void project(Math::Point<float,3> const & e, float zoom, float aspect,
 	             float & nx, float & ny, float & nz) {
-		float z = e.z < 0.05f ? 0.05f : e.z; // near plane
+		float z = e.z < 0.05f ? 0.05f : e.z;
 		float inv = (1.0f / z) * zoom;
 		nx = (e.x * inv) / aspect;
-		ny = -(e.y * inv); // OpenGL Y-up vs TFX view Y
-		// Map depth so nearer geometry wins; keep a usable range for typical distances.
+		ny = -(e.y * inv);
 		nz = 1.0f - (1.0f / (1.0f + z * 0.01f));
+	}
+
+	void dimensionsForType(libTFX::ADF::TextureType type, UnsignedInt & w, UnsignedInt & h) {
+		using libTFX::ADF::TextureType;
+		switch (type) {
+		case TextureType::i8_256x192:    w = 256; h = 192; break;
+		case TextureType::r8g8b8_64x64:  w = 64;  h = 64;  break;
+		case TextureType::b8g8r8c8_64x64:w = 64;  h = 64;  break;
+		case TextureType::r8g8b8_128x128:w = 128; h = 128; break;
+		case TextureType::r8g8b8_256x256:w = 256; h = 256; break;
+		case TextureType::r8g8b8_512x256:w = 512; h = 256; break;
+		case TextureType::r8g8b8_512x512:w = 512; h = 512; break;
+		default:                         w = 1;   h = 1;   break;
+		}
 	}
 }
 
 GLES2Rasterizer::GLES2Rasterizer(libTFX::FileSystem const & files, SDL_Window * window,
 		UnsignedInt, UnsignedInt)
 	: myWindow(window), myGLContext(nullptr), myW(800), myH(600), myZoom(1.f)
-	, myProgram(0), myVbo(0), myReady(false), myNight(false), myCount(0)
+	, myProgram(0), myTexProgram(0), myVbo(0), myReady(false), myNight(false)
+	, myCount(0), myTexCount(0), myTo3DFile(nullptr), myBoundTexture(nullptr)
+	, myTextureCacheCount(0)
 {
 	myTexColor[0]=myTexColor[1]=myTexColor[2]=myTexColor[3]=1.f;
-	// Default greyscale; overwritten if a .col palette is found in the game data.
+	myCurrentTexturePortion.asInteger = 0;
 	for (UnsignedInt i=0;i<256;++i) {
 		float v=i/255.f; myPalette[i][0]=v; myPalette[i][1]=v; myPalette[i][2]=v;
 	}
@@ -60,43 +114,38 @@ GLES2Rasterizer::GLES2Rasterizer(libTFX::FileSystem const & files, SDL_Window * 
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
 	SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
-	myGLContext = SDL_GL_CreateContext(myWindow);
-	if (!myGLContext) Exception::raise("failed to create GLES2 context");
-	SDL_GL_MakeCurrent(myWindow, static_cast<SDL_GLContext>(myGLContext));
-	SDL_GL_SetSwapInterval(1);
-	int w=0,h=0; SDL_GL_GetDrawableSize(myWindow,&w,&h);
-	myW = w>0?w:800; myH = h>0?h:600;
-	glViewport(0,0,(GLsizei)myW,(GLsizei)myH);
-	glEnable(GL_DEPTH_TEST);
-	glDepthFunc(GL_LESS);
-	glEnable(GL_BLEND);
-	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-	ensureProgram();
-	out << "GLES2 rasterizer ready\n";
+	myGLContext = SDL_GL_CreateContext(window);
+	if (!myGLContext) {
+		errors << "SDL_GL_CreateContext failed: " << SDL_GetError() << "\n";
+		return;
+	}
+	SDL_GL_MakeCurrent(window, static_cast<SDL_GLContext>(myGLContext));
+	onWindowResized();
+	glGenBuffers(1, &myVbo);
+	myReady = true;
 }
 
 GLES2Rasterizer::~GLES2Rasterizer() NOEXCEPT {
-	if (myProgram) glDeleteProgram(myProgram);
-	if (myVbo) glDeleteBuffers(1,&myVbo);
-	if (myGLContext) SDL_GL_DeleteContext(static_cast<SDL_GLContext>(myGLContext));
+	if (myGLContext) {
+		SDL_GL_MakeCurrent(myWindow, static_cast<SDL_GLContext>(myGLContext));
+		clearTextureCache();
+		if (myVbo) glDeleteBuffers(1, &myVbo);
+		if (myProgram) glDeleteProgram(myProgram);
+		if (myTexProgram) glDeleteProgram(myTexProgram);
+		SDL_GL_DeleteContext(static_cast<SDL_GLContext>(myGLContext));
+	}
 }
 
-void GLES2Rasterizer::ensureProgram() {
-	if (myReady) return;
-	UnsignedInt vs=compile(GL_VERTEX_SHADER,vsSrc);
-	UnsignedInt fs=compile(GL_FRAGMENT_SHADER,fsSrc);
-	myProgram=glCreateProgram();
-	glAttachShader(myProgram,vs); glAttachShader(myProgram,fs);
-	glBindAttribLocation(myProgram,0,"aPos");
-	glBindAttribLocation(myProgram,1,"aCol");
-	glLinkProgram(myProgram);
-	glDeleteShader(vs); glDeleteShader(fs);
-	glGenBuffers(1,&myVbo);
-	myReady=true;
+void GLES2Rasterizer::clearTextureCache() {
+	for (UnsignedInt i = 0; i < myTextureCacheCount; ++i) {
+		if (myTextureCache[i].glTexture)
+			glDeleteTextures(1, &myTextureCache[i].glTexture);
+	}
+	myTextureCacheCount = 0;
+	myBoundTexture = nullptr;
 }
 
 void GLES2Rasterizer::loadPaletteFrom(libTFX::FileSystem const & files) {
-	// Prefer EF2000 / TAW daytime palette paths; channels in .col are 6-bit (0..63).
 	static char const * const candidates[] = {
 		"colours\\1400pal.col",
 		"colours\\1200pal.col",
@@ -114,7 +163,6 @@ void GLES2Rasterizer::loadPaletteFrom(libTFX::FileSystem const & files) {
 			if (lengthOf(data) < 768u) continue;
 			auto const * rgb = reinterpret_cast<libTFX::COL::RGB const *>(toBeginningOf(data));
 			for (UnsignedInt i = 0; i < 256; ++i) {
-				// Expand 6-bit TFX channels to 8-bit float
 				myPalette[i][0] = float(rgb[i].r) / 63.f;
 				myPalette[i][1] = float(rgb[i].g) / 63.f;
 				myPalette[i][2] = float(rgb[i].b) / 63.f;
@@ -122,7 +170,6 @@ void GLES2Rasterizer::loadPaletteFrom(libTFX::FileSystem const & files) {
 			out << "loaded palette " << candidates[c] << "\n";
 			return;
 		} catch (...) {
-			// try next
 		}
 	}
 	out << "warning: no .col palette found; using greyscale defaults\n"
@@ -134,8 +181,15 @@ void GLES2Rasterizer::colorFromPalette(UnsignedInt1B i, float &r, float &g, floa
 	if (myNight) { float y=0.299f*r+0.587f*g+0.114f*b; r=0; g=y; b=0; }
 }
 
+void GLES2Rasterizer::ensurePrograms() {
+	if (myProgram && myTexProgram) return;
+	if (!myProgram) myProgram = linkProgram(vsFlat, fsFlat);
+	if (!myTexProgram) myTexProgram = linkProgram(vsTex, fsTex);
+}
+
 void GLES2Rasterizer::pushTriangle(Math::Point<float,3> const &a, Math::Point<float,3> const &b,
 		Math::Point<float,3> const &c, float r, float g, float bl, float al) {
+	if (myTexCount) flushTexturedTriangles();
 	if (myCount+3>maxV) flushTriangles();
 	float aspect = float(myW)/float(myH?myH:1);
 	Math::Point<float,3> const pts[3]={a,b,c};
@@ -147,9 +201,41 @@ void GLES2Rasterizer::pushTriangle(Math::Point<float,3> const &a, Math::Point<fl
 	}
 }
 
+void GLES2Rasterizer::pushTexturedTriangle(Math::Point<float,3> const &a, Math::Point<float,3> const &b,
+		Math::Point<float,3> const &c, UV const &ua, UV const &ub, UV const &uc) {
+	if (myCount) flushTriangles();
+	if (myTexCount+3>maxV) flushTexturedTriangles();
+	if (!myBoundTexture) {
+		// No texture bound — fall back to flat magenta so the miss is visible.
+		pushTriangle(a,b,c,1,0,1,1);
+		return;
+	}
+	float aspect = float(myW)/float(myH?myH:1);
+	Math::Point<float,3> const pts[3]={a,b,c};
+	UV const uvs[3]={ua,ub,uc};
+	float const pl = float(myBoundTexture->portionLeft);
+	float const pt = float(myBoundTexture->portionTop);
+	float const pw = float(myBoundTexture->width);
+	float const ph = float(myBoundTexture->height);
+	for (int i=0;i<3;++i) {
+		float nx,ny,nz; project(pts[i],myZoom,aspect,nx,ny,nz);
+		myPos[myTexCount*3+0]=nx; myPos[myTexCount*3+1]=ny; myPos[myTexCount*3+2]=nz;
+		myCol[myTexCount*4+0]=myTexColor[0];
+		myCol[myTexCount*4+1]=myTexColor[1];
+		myCol[myTexCount*4+2]=myTexColor[2];
+		myCol[myTexCount*4+3]=myTexColor[3];
+		// Pixel-centre UV in full texture → map into portion [0,1] range of the uploaded image.
+		float fu = (float(uvs[i].u) + 0.5f - pl) / pw;
+		float fv = (float(uvs[i].v) + 0.5f - pt) / ph;
+		myUV[myTexCount*2+0]=fu;
+		myUV[myTexCount*2+1]=fv;
+		++myTexCount;
+	}
+}
+
 void GLES2Rasterizer::flushTriangles() {
 	if (!myCount) return;
-	ensureProgram();
+	ensurePrograms();
 	glUseProgram(myProgram);
 	glBindBuffer(GL_ARRAY_BUFFER, myVbo);
 	Size pb=myCount*3*sizeof(float), cb=myCount*4*sizeof(float);
@@ -157,11 +243,35 @@ void GLES2Rasterizer::flushTriangles() {
 	glBufferSubData(GL_ARRAY_BUFFER, 0, pb, myPos);
 	glBufferSubData(GL_ARRAY_BUFFER, pb, cb, myCol);
 	glEnableVertexAttribArray(0); glEnableVertexAttribArray(1);
+	glDisableVertexAttribArray(2);
 	glVertexAttribPointer(0,3,GL_FLOAT,GL_FALSE,0,(void*)0);
 	glVertexAttribPointer(1,4,GL_FLOAT,GL_FALSE,0,(void*)(uintptr_t)pb);
 	glDrawArrays(GL_TRIANGLES,0,(GLsizei)myCount);
 	glDisableVertexAttribArray(0); glDisableVertexAttribArray(1);
 	myCount=0;
+}
+
+void GLES2Rasterizer::flushTexturedTriangles() {
+	if (!myTexCount || !myBoundTexture) { myTexCount = 0; return; }
+	ensurePrograms();
+	glUseProgram(myTexProgram);
+	GLint loc = glGetUniformLocation(myTexProgram, "uTex");
+	if (loc >= 0) glUniform1i(loc, 0);
+	glActiveTexture(GL_TEXTURE0);
+	glBindTexture(GL_TEXTURE_2D, myBoundTexture->glTexture);
+	glBindBuffer(GL_ARRAY_BUFFER, myVbo);
+	Size pb=myTexCount*3*sizeof(float), cb=myTexCount*4*sizeof(float), ub=myTexCount*2*sizeof(float);
+	glBufferData(GL_ARRAY_BUFFER, pb+cb+ub, nullptr, GL_STREAM_DRAW);
+	glBufferSubData(GL_ARRAY_BUFFER, 0, pb, myPos);
+	glBufferSubData(GL_ARRAY_BUFFER, pb, cb, myCol);
+	glBufferSubData(GL_ARRAY_BUFFER, pb+cb, ub, myUV);
+	glEnableVertexAttribArray(0); glEnableVertexAttribArray(1); glEnableVertexAttribArray(2);
+	glVertexAttribPointer(0,3,GL_FLOAT,GL_FALSE,0,(void*)0);
+	glVertexAttribPointer(1,4,GL_FLOAT,GL_FALSE,0,(void*)(uintptr_t)pb);
+	glVertexAttribPointer(2,2,GL_FLOAT,GL_FALSE,0,(void*)(uintptr_t)(pb+cb));
+	glDrawArrays(GL_TRIANGLES,0,(GLsizei)myTexCount);
+	glDisableVertexAttribArray(0); glDisableVertexAttribArray(1); glDisableVertexAttribArray(2);
+	myTexCount=0;
 }
 
 void GLES2Rasterizer::onWindowResized() {
@@ -186,8 +296,12 @@ Math::Point<SignedInt,2> const GLES2Rasterizer::projectedToPixels(Math::Point<fl
 	};
 }
 
-void GLES2Rasterizer::beginPureRasterization(libTFX::ADF::TimeOfDay, bool nv, bool) {
-	myNight=nv; myCount=0;
+void GLES2Rasterizer::beginPureRasterization(libTFX::ADF::TimeOfDay, bool nv, bool,
+		libTFX::ADF::ThreeDFile const * threeDFile) {
+	myNight=nv; myCount=0; myTexCount=0;
+	myTo3DFile = threeDFile;
+	myBoundTexture = nullptr;
+	myCurrentTexturePortion.asInteger = 0;
 	SDL_GL_MakeCurrent(myWindow, static_cast<SDL_GLContext>(myGLContext));
 	glViewport(0,0,(GLsizei)myW,(GLsizei)myH);
 	glEnable(GL_DEPTH_TEST);
@@ -198,14 +312,169 @@ void GLES2Rasterizer::beginPureRasterization(libTFX::ADF::TimeOfDay, bool nv, bo
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 }
 void GLES2Rasterizer::switchToScenarioRasterization(float){}
-void GLES2Rasterizer::nextShape(){ flushTriangles(); }
-void GLES2Rasterizer::switchToCloudRasterization(){ flushTriangles(); }
-void GLES2Rasterizer::switchToTextRasterization(){ flushTriangles(); }
-void GLES2Rasterizer::completeRasterization(){ flushTriangles(); SDL_GL_SwapWindow(myWindow); }
-void GLES2Rasterizer::useTexturePortion(UnsignedInt,UnsignedInt,UnsignedInt,UnsignedInt){}
-void GLES2Rasterizer::useTexture(UnsignedInt,bool){}
+void GLES2Rasterizer::nextShape(){ flushTriangles(); flushTexturedTriangles(); }
+void GLES2Rasterizer::switchToCloudRasterization(){ flushTriangles(); flushTexturedTriangles(); }
+void GLES2Rasterizer::switchToTextRasterization(){ flushTriangles(); flushTexturedTriangles(); }
+void GLES2Rasterizer::completeRasterization(){
+	flushTriangles();
+	flushTexturedTriangles();
+	SDL_GL_SwapWindow(myWindow);
+}
+
+void GLES2Rasterizer::useTexturePortion(UnsignedInt uMin, UnsignedInt vMin, UnsignedInt width, UnsignedInt height){
+	myCurrentTexturePortion.asRectangle.left = UnsignedInt2B(uMin);
+	myCurrentTexturePortion.asRectangle.top = UnsignedInt2B(vMin);
+	myCurrentTexturePortion.asRectangle.width = UnsignedInt2B(width);
+	myCurrentTexturePortion.asRectangle.height = UnsignedInt2B(height);
+}
+
 void GLES2Rasterizer::textureColorIs(UnsignedInt1B r,UnsignedInt1B g,UnsignedInt1B b,UnsignedInt1B a){
 	myTexColor[0]=r/255.f; myTexColor[1]=g/255.f; myTexColor[2]=b/255.f; myTexColor[3]=a/255.f;
+}
+
+void GLES2Rasterizer::expandI8ToRGBA(Byte const * src, UnsignedInt srcW, UnsignedInt /*srcH*/,
+		UnsignedInt left, UnsignedInt top, UnsignedInt w, UnsignedInt h,
+		bool reinterpreted, UnsignedInt1B * rgbaOut) const {
+	for (UnsignedInt y = 0; y < h; ++y) {
+		for (UnsignedInt x = 0; x < w; ++x) {
+			UnsignedInt1B idx = src[(top + y) * srcW + (left + x)];
+			UnsignedInt1B * px = rgbaOut + (y * w + x) * 4;
+			if (reinterpreted) {
+				// 0..31 → transparent→black; 32..63 → transparent→white; higher treated like white with alpha.
+				if (idx < 32) {
+					px[0] = 0; px[1] = 0; px[2] = 0;
+					px[3] = UnsignedInt1B((UnsignedInt(idx) * 255u) / 31u);
+				} else {
+					px[0] = 255; px[1] = 255; px[2] = 255;
+					UnsignedInt a = idx <= 63u ? ((UnsignedInt(idx) - 32u) * 255u) / 31u : 255u;
+					px[3] = UnsignedInt1B(a);
+				}
+			} else {
+				if (idx == 0) {
+					px[0] = px[1] = px[2] = px[3] = 0;
+				} else {
+					float r, g, b;
+					colorFromPalette(idx, r, g, b);
+					px[0] = UnsignedInt1B(r * 255.f + 0.5f);
+					px[1] = UnsignedInt1B(g * 255.f + 0.5f);
+					px[2] = UnsignedInt1B(b * 255.f + 0.5f);
+					px[3] = 255;
+				}
+			}
+		}
+	}
+}
+
+void GLES2Rasterizer::expandTrueColorToRGBA(libTFX::ADF::TextureType type, Byte const * src,
+		UnsignedInt srcW, UnsignedInt /*srcH*/,
+		UnsignedInt left, UnsignedInt top, UnsignedInt w, UnsignedInt h,
+		UnsignedInt1B * rgbaOut) const {
+	using libTFX::ADF::TextureType;
+	for (UnsignedInt y = 0; y < h; ++y) {
+		for (UnsignedInt x = 0; x < w; ++x) {
+			UnsignedInt1B * px = rgbaOut + (y * w + x) * 4;
+			UnsignedInt sx = left + x;
+			UnsignedInt sy = top + y;
+			if (type == TextureType::b8g8r8c8_64x64) {
+				Byte const * s = src + (sy * srcW + sx) * 4;
+				// BGRC
+				px[2] = s[0]; px[1] = s[1]; px[0] = s[2]; px[3] = s[3];
+			} else {
+				// packed RGB
+				Byte const * s = src + (sy * srcW + sx) * 3;
+				px[0] = s[0]; px[1] = s[1]; px[2] = s[2]; px[3] = 255;
+			}
+		}
+	}
+}
+
+GLES2Rasterizer::TextureCacheEntry * GLES2Rasterizer::findOrCreateTexture(
+		libTFX::ADF::ThreeDFile::TextureSlot const & slot,
+		UnsignedInt portionLeft, UnsignedInt portionTop, UnsignedInt portionW, UnsignedInt portionH,
+		bool reinterpreted) {
+	UnsignedInt8B portionKey = 0;
+	{
+		// Pack portion into key for cache lookup.
+		portionKey = (UnsignedInt8B(portionLeft) << 48)
+		           | (UnsignedInt8B(portionTop) << 32)
+		           | (UnsignedInt8B(portionW) << 16)
+		           | UnsignedInt8B(portionH);
+	}
+	for (UnsignedInt i = 0; i < myTextureCacheCount; ++i) {
+		auto & e = myTextureCache[i];
+		if (e.idAsInteger == slot.id.asInteger
+		 && e.portionAsInteger == portionKey
+		 && e.reinterpreted == reinterpreted)
+			return &e;
+	}
+	if (myTextureCacheCount >= maxCacheEntries) {
+		// Evict oldest.
+		if (myTextureCache[0].glTexture)
+			glDeleteTextures(1, &myTextureCache[0].glTexture);
+		for (UnsignedInt i = 1; i < myTextureCacheCount; ++i)
+			myTextureCache[i - 1] = myTextureCache[i];
+		--myTextureCacheCount;
+	}
+
+	UnsignedInt srcW = 1, srcH = 1;
+	dimensionsForType(slot.type, srcW, srcH);
+	if (portionW == 0 || portionH == 0) {
+		portionLeft = 0; portionTop = 0;
+		portionW = srcW; portionH = srcH;
+	}
+	if (portionLeft + portionW > srcW) portionW = srcW - portionLeft;
+	if (portionTop + portionH > srcH) portionH = srcH - portionTop;
+	if (portionW == 0 || portionH == 0) return nullptr;
+
+	std::vector<UnsignedInt1B> rgba(size_t(portionW) * portionH * 4);
+	Byte const * src = toBeginningOf(slot.texels);
+	if (slot.type == libTFX::ADF::TextureType::i8_256x192) {
+		expandI8ToRGBA(src, srcW, srcH, portionLeft, portionTop, portionW, portionH, reinterpreted, rgba.data());
+	} else {
+		expandTrueColorToRGBA(slot.type, src, srcW, srcH, portionLeft, portionTop, portionW, portionH, rgba.data());
+	}
+
+	UnsignedInt tex = 0;
+	glGenTextures(1, &tex);
+	glBindTexture(GL_TEXTURE_2D, tex);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, (GLsizei)portionW, (GLsizei)portionH, 0,
+	             GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
+
+	auto & e = myTextureCache[myTextureCacheCount++];
+	e.idAsInteger = slot.id.asInteger;
+	e.portionAsInteger = portionKey;
+	e.reinterpreted = reinterpreted;
+	e.glTexture = tex;
+	e.width = portionW;
+	e.height = portionH;
+	e.srcWidth = srcW;
+	e.srcHeight = srcH;
+	e.portionLeft = portionLeft;
+	e.portionTop = portionTop;
+	return &e;
+}
+
+void GLES2Rasterizer::useTexture(UnsignedInt itsGlobalIndex, bool isReinterpreted) {
+	flushTriangles();
+	flushTexturedTriangles();
+	myBoundTexture = nullptr;
+	if (!myTo3DFile) return;
+	if (itsGlobalIndex >= libTFX::ADF::ThreeDFile::capacity) return;
+	auto const & slot = myTo3DFile->globaltextures[itsGlobalIndex];
+	if (slot.id.isEmpty() || !hasAny(slot.texels)) return;
+
+	UnsignedInt left = 0, top = 0, w = 0, h = 0;
+	if (myCurrentTexturePortion.asInteger != 0) {
+		left = myCurrentTexturePortion.asRectangle.left;
+		top = myCurrentTexturePortion.asRectangle.top;
+		w = myCurrentTexturePortion.asRectangle.width;
+		h = myCurrentTexturePortion.asRectangle.height;
+	}
+	myBoundTexture = findOrCreateTexture(slot, left, top, w, h, isReinterpreted);
 }
 
 void GLES2Rasterizer::rasterizePoint(Math::Point<float,3> const &xyz, UnsignedInt1B idx){
@@ -235,8 +504,8 @@ void GLES2Rasterizer::rasterizeSemiTransparentFlatShadedTriangle(Math::Point<flo
 void GLES2Rasterizer::rasterizeGouraudShadedTriangle(Math::Point<float,3> const &a, Math::Point<float,3> const &b, Math::Point<float,3> const &c, UnsignedInt1B ia, UnsignedInt1B, UnsignedInt1B){
 	rasterizeFlatShadedTriangle(a,b,c,ia);
 }
-void GLES2Rasterizer::rasterizeTexturedTriangle(Math::Point<float,3> const &a, Math::Point<float,3> const &b, Math::Point<float,3> const &c, UV const&, UV const&, UV const&){
-	pushTriangle(a,b,c,myTexColor[0],myTexColor[1],myTexColor[2],myTexColor[3]);
+void GLES2Rasterizer::rasterizeTexturedTriangle(Math::Point<float,3> const &a, Math::Point<float,3> const &b, Math::Point<float,3> const &c, UV const &ua, UV const &ub, UV const &uc){
+	pushTexturedTriangle(a,b,c,ua,ub,uc);
 }
 void GLES2Rasterizer::rasterizeFlatShadedQuad(Math::Point<float,3> const &a, Math::Point<float,3> const &b, Math::Point<float,3> const &c, Math::Point<float,3> const &d, UnsignedInt1B idx){
 	rasterizeFlatShadedTriangle(a,b,c,idx); rasterizeFlatShadedTriangle(a,c,d,idx);

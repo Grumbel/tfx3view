@@ -1,6 +1,7 @@
 #pragma once
 #include "../libTFX/ADF Rasterizer.hpp"
 #include "../libTFX/FileSystem.hpp"
+#include "../libTFX/ADF INI.hpp"
 struct SDL_Window;
 namespace ThreeView {
 	class GLES2Rasterizer : public libTFX::ADF::Rasterizer {
@@ -14,7 +15,9 @@ namespace ThreeView {
 		bool canRasterize();
 		Math::Point<float, 3> const projected(Math::Point<float, 3> const &) const;
 		Math::Point<SignedInt, 2> const projectedToPixels(Math::Point<float, 3> const &) const;
-		void beginPureRasterization(libTFX::ADF::TimeOfDay, bool nightVision, bool bgSky);
+		// threeDFile supplies [globaltextures] slots for useTexture(); may be null when only flat colours are needed.
+		void beginPureRasterization(libTFX::ADF::TimeOfDay, bool nightVision, bool bgSky,
+			libTFX::ADF::ThreeDFile const * threeDFile = nullptr);
 		void switchToScenarioRasterization(float);
 		void nextShape();
 		void switchToCloudRasterization();
@@ -42,21 +45,65 @@ namespace ThreeView {
 		void rasterize(Range<ASCIICharacter const> const &, Math::Point<SignedInt, 2> const &, UnsignedInt1B, TextAlignment);
 		void rasterizeUserMessage(Range<ASCIICharacter const> const &, Math::Point<SignedInt, 2> const &, TextAlignment);
 	private:
-		void ensureProgram();
+		struct TextureCacheEntry {
+			UnsignedInt8B	idAsInteger;
+			UnsignedInt8B	portionAsInteger;
+			bool			reinterpreted;
+			UnsignedInt		glTexture;
+			UnsignedInt		width;
+			UnsignedInt		height;
+			UnsignedInt		srcWidth;
+			UnsignedInt		srcHeight;
+			UnsignedInt		portionLeft;
+			UnsignedInt		portionTop;
+		};
+
+		void ensurePrograms();
 		void flushTriangles();
+		void flushTexturedTriangles();
 		void pushTriangle(Math::Point<float, 3> const &, Math::Point<float, 3> const &, Math::Point<float, 3> const &, float, float, float, float);
+		void pushTexturedTriangle(Math::Point<float, 3> const &, Math::Point<float, 3> const &, Math::Point<float, 3> const &,
+			UV const &, UV const &, UV const &);
 		void loadPaletteFrom(libTFX::FileSystem const &);
 		void colorFromPalette(UnsignedInt1B, float &, float &, float &) const;
+		TextureCacheEntry * findOrCreateTexture(libTFX::ADF::ThreeDFile::TextureSlot const & slot,
+			UnsignedInt portionLeft, UnsignedInt portionTop, UnsignedInt portionW, UnsignedInt portionH,
+			bool reinterpreted);
+		void expandI8ToRGBA(Byte const * src, UnsignedInt srcW, UnsignedInt srcH,
+			UnsignedInt left, UnsignedInt top, UnsignedInt w, UnsignedInt h,
+			bool reinterpreted, UnsignedInt1B * rgbaOut) const;
+		void expandTrueColorToRGBA(libTFX::ADF::TextureType type, Byte const * src,
+			UnsignedInt srcW, UnsignedInt srcH,
+			UnsignedInt left, UnsignedInt top, UnsignedInt w, UnsignedInt h,
+			UnsignedInt1B * rgbaOut) const;
+		void clearTextureCache();
+
 		SDL_Window * myWindow;
 		void * myGLContext;
 		UnsignedInt myW, myH;
 		float myZoom;
 		float myTexColor[4];
-		UnsignedInt myProgram, myVbo;
+		UnsignedInt myProgram;
+		UnsignedInt myTexProgram;
+		UnsignedInt myVbo;
 		bool myReady, myNight;
 		static UnsignedInt const maxV = 12288;
 		float myPos[maxV * 3], myCol[maxV * 4];
+		float myUV[maxV * 2];
 		UnsignedInt myCount;
+		UnsignedInt myTexCount;
 		float myPalette[256][3];
+
+		libTFX::ADF::ThreeDFile const * myTo3DFile;
+		union {
+			struct {
+				UnsignedInt2B left, top, width, height;
+			} asRectangle;
+			UnsignedInt8B asInteger;
+		} myCurrentTexturePortion;
+		TextureCacheEntry * myBoundTexture;
+		static UnsignedInt const maxCacheEntries = 256;
+		TextureCacheEntry myTextureCache[maxCacheEntries];
+		UnsignedInt myTextureCacheCount;
 	};
 }
