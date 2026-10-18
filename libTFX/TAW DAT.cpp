@@ -354,10 +354,18 @@ namespace libTFX {
 		) const {
 			auto const path = pathFromString(name);
 			// Original / Super EF2000 (DOS) use the SEF2000 hash; ADF/TAW/EF2000v2 use the seeded TAW hash.
-			DAT::Hash const requestedHash =
-				(TFXVersion::ef2000 == myTFXVersion)
-					? SEF2000::DAT::computeHashOf(path)
-					: DAT::computeHashOf(path, myHashSeed);
+			DAT::Hash requestedHash;
+			if(TFXVersion::ef2000 == myTFXVersion) {
+				// ADF::Path and EF2000::Path share the same layout (length + ≤15 data bytes).
+				EF2000::DAT::Path efPath = {};
+				efPath.length = path.length;
+				for(Number i = 0; i < path.length && i < 15u; ++i) {
+					efPath.data[i] = path.data[i];
+				}
+				requestedHash = SEF2000::DAT::computeHashOf(efPath);
+			} else {
+				requestedHash = DAT::computeHashOf(path, myHashSeed);
+			}
 
 			// Perform a binary search for the hash in the array. This will, however, also return the suggested insertion
 			//	position even if the hash does not yet exist.
