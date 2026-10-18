@@ -610,7 +610,8 @@ SignedInt main(int argc, char ** argv) {
 						shape.reset(new libTFX::ADF::Shape(data, threeDFilesPerTimeOfDay, files, &out));
 						currentLabel = path;
 						state.shapeIndex = i;
-						state.distance = float(maximumOf(8u, shape->logicalRadius() * 3u));
+						// Keep zoom, FOV, distance, and orbit angles across model switches.
+						// Only clear pan so the new shape is centred in view.
 						state.panX = 0.0f;
 						state.panY = 0.0f;
 						state.parameterUsageFlags = shape->computeParameterUsage();
