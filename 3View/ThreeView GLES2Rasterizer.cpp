@@ -96,6 +96,8 @@ GLES2Rasterizer::GLES2Rasterizer(libTFX::FileSystem const & files, SDL_Window * 
 		UnsignedInt, UnsignedInt)
 	: myWindow(window), myGLContext(nullptr), myW(800), myH(600), myZoom(1.f)
 	, myProgram(0), myTexProgram(0), myVbo(0), myReady(false), myNight(false)
+	, myFiles(&files), myTimeOfDay(libTFX::ADF::TimeOfDay::_1200to1400)
+	, myPaletteLoaded(false)
 	, myCount(0), myTexCount(0), myTo3DFile(nullptr), myBoundTexture(nullptr)
 	, myTextureCacheCount(0)
 {
@@ -108,7 +110,7 @@ GLES2Rasterizer::GLES2Rasterizer(libTFX::FileSystem const & files, SDL_Window * 
 	myPalette[2][0]=0; myPalette[2][1]=1; myPalette[2][2]=0;
 	myPalette[3][0]=0; myPalette[3][1]=0; myPalette[3][2]=1;
 	myPalette[15][0]=1; myPalette[15][1]=1; myPalette[15][2]=1;
-	loadPaletteFrom(files);
+	loadPaletteFor(myTimeOfDay, false);
 
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
@@ -145,35 +147,100 @@ void GLES2Rasterizer::clearTextureCache() {
 	myBoundTexture = nullptr;
 }
 
-void GLES2Rasterizer::loadPaletteFrom(libTFX::FileSystem const & files) {
-	static char const * const candidates[] = {
-		"colours\\1400pal.col",
-		"colours\\1200pal.col",
-		"colours\\1000pal.col",
-		"colours\\0800pal.col",
-		"colours\\efa.col",
-		"colours\\palette.col",
-		"colours\\std.col",
-		"mp_col\\1400pal.col",
-		nullptr
-	};
-	for (int c = 0; candidates[c]; ++c) {
-		try {
-			auto const data = files[candidates[c]];
-			if (lengthOf(data) < 768u) continue;
-			auto const * rgb = reinterpret_cast<libTFX::COL::RGB const *>(toBeginningOf(data));
-			for (UnsignedInt i = 0; i < 256; ++i) {
-				myPalette[i][0] = float(rgb[i].r) / 63.f;
-				myPalette[i][1] = float(rgb[i].g) / 63.f;
-				myPalette[i][2] = float(rgb[i].b) / 63.f;
-			}
-			out << "loaded palette " << candidates[c] << "\n";
-			return;
-		} catch (...) {
+char const * GLES2Rasterizer::palettePathFor(libTFX::ADF::TimeOfDay timeOfDay, bool nightVision) const {
+	// Paths match ThreeView D3D9Rasterizer::beginPureRasterization (version-specific).
+	using libTFX::TFXMajorVersion;
+	using libTFX::ADF::TimeOfDay;
+	if (!myFiles) return nullptr;
+	UnsignedInt tod = UnsignedInt(timeOfDay);
+	if (tod >= UnsignedInt(TimeOfDay::_number)) tod = UnsignedInt(TimeOfDay::_1200to1400);
+
+	switch (myFiles->tfxMajorVersion()) {
+	case TFXMajorVersion::tfx2: {
+		if (nightVision) {
+			// Night + NVG: single EF2000 night-vision palette.
+			bool const isNight =
+				timeOfDay == TimeOfDay::moonlitNight ||
+				timeOfDay == TimeOfDay::moonlessNight;
+			if (isNight) return "colours\\p_ev.col";
 		}
+		static char const * const dayPalettePaths[] = {
+			"colours\\pn_cd.col",  // 0600
+			"colours\\pt_cr.col",  // 0800
+			"colours\\pt_cd.col",  // 1000
+			"colours\\d_cr1.col",  // 1200
+			"colours\\d_cr2.col",  // 1400
+			"colours\\d_cr3.col",  // 1600
+			"colours\\pt_crh.col", // 1800
+			"colours\\pn_cd.col",  // 2000
+			"colours\\pn_rn.col",  // moonlit
+			"colours\\pn_cr.col"   // moonless
+		};
+		static_assert(sizeof dayPalettePaths / sizeof dayPalettePaths[0] == UnsignedInt(TimeOfDay::_number),
+			"palette path table must match TimeOfDay::_number");
+		return dayPalettePaths[tod];
 	}
-	out << "warning: no .col palette found; using greyscale defaults\n"
-	       "  (extract colours\\*.col or keep did.dat in the working directory)\n";
+	case TFXMajorVersion::tfx3: {
+		if (nightVision) {
+			bool const isNight =
+				timeOfDay == TimeOfDay::moonlitNight ||
+				timeOfDay == TimeOfDay::moonlessNight;
+			if (isNight) return "colours\\nvgpal.col";
+		}
+		static char const * const dayPalettePaths[] = {
+			"colours\\0600pal.col",
+			"colours\\0800pal.col",
+			"colours\\1000pal.col",
+			"colours\\1200pal.col",
+			"colours\\1400pal.col",
+			"colours\\1600pal.col",
+			"colours\\1800pal.col",
+			"colours\\2000pal.col",
+			"colours\\moonpal.col",
+			"colours\\nomopal.col"
+		};
+		static_assert(sizeof dayPalettePaths / sizeof dayPalettePaths[0] == UnsignedInt(TimeOfDay::_number),
+			"palette path table must match TimeOfDay::_number");
+		return dayPalettePaths[tod];
+	}
+	default:
+		// TFX1: no known path table in the original 3View path; try a few common names.
+		return "colours\\palette.col";
+	}
+}
+
+void GLES2Rasterizer::loadPaletteFor(libTFX::ADF::TimeOfDay timeOfDay, bool nightVision) {
+	char const * path = palettePathFor(timeOfDay, nightVision);
+	if (!path || !myFiles) {
+		out << "warning: no palette path for this TFX version; using greyscale defaults\n";
+		myPaletteLoaded = false;
+		return;
+	}
+	try {
+		auto const data = (*myFiles)[path];
+		if (lengthOf(data) < 768u) {
+			out << "warning: palette " << path << " too small (" << lengthOf(data) << " B)\n";
+			myPaletteLoaded = false;
+			return;
+		}
+		auto const * rgb = reinterpret_cast<libTFX::COL::RGB const *>(toBeginningOf(data));
+		// Index 0 is treated as fully transparent by textured expand; keep RGB for flat shading.
+		for (UnsignedInt i = 0; i < 256; ++i) {
+			myPalette[i][0] = float(rgb[i].r) / 63.f;
+			myPalette[i][1] = float(rgb[i].g) / 63.f;
+			myPalette[i][2] = float(rgb[i].b) / 63.f;
+		}
+		out << "loaded palette " << path << "\n";
+		myPaletteLoaded = true;
+		myTimeOfDay = timeOfDay;
+		myNight = nightVision;
+		// Palette-dependent textures must be rebuilt (same as D3D9).
+		if (myGLContext) clearTextureCache();
+	} catch (...) {
+		out << "warning: could not load palette " << path << "; using greyscale defaults\n"
+		       "  (ensure did.dat is in the working directory, or extract colours\\*.col)\n";
+		myPaletteLoaded = false;
+	}
 }
 
 void GLES2Rasterizer::colorFromPalette(UnsignedInt1B i, float &r, float &g, float &b) const {
@@ -296,9 +363,14 @@ Math::Point<SignedInt,2> const GLES2Rasterizer::projectedToPixels(Math::Point<fl
 	};
 }
 
-void GLES2Rasterizer::beginPureRasterization(libTFX::ADF::TimeOfDay, bool nv, bool,
+void GLES2Rasterizer::beginPureRasterization(libTFX::ADF::TimeOfDay timeOfDay, bool nv, bool,
 		libTFX::ADF::ThreeDFile const * threeDFile) {
-	myNight=nv; myCount=0; myTexCount=0;
+	if (!myPaletteLoaded || myTimeOfDay != timeOfDay || myNight != nv) {
+		loadPaletteFor(timeOfDay, nv);
+	}
+	myNight = nv;
+	myTimeOfDay = timeOfDay;
+	myCount=0; myTexCount=0;
 	myTo3DFile = threeDFile;
 	myBoundTexture = nullptr;
 	myCurrentTexturePortion.asInteger = 0;

@@ -64,7 +64,8 @@ namespace ThreeView {
 		void pushTriangle(Math::Point<float, 3> const &, Math::Point<float, 3> const &, Math::Point<float, 3> const &, float, float, float, float);
 		void pushTexturedTriangle(Math::Point<float, 3> const &, Math::Point<float, 3> const &, Math::Point<float, 3> const &,
 			UV const &, UV const &, UV const &);
-		void loadPaletteFrom(libTFX::FileSystem const &);
+		void loadPaletteFor(libTFX::ADF::TimeOfDay, bool nightVision);
+		char const * palettePathFor(libTFX::ADF::TimeOfDay, bool nightVision) const;
 		void colorFromPalette(UnsignedInt1B, float &, float &, float &) const;
 		TextureCacheEntry * findOrCreateTexture(libTFX::ADF::ThreeDFile::TextureSlot const & slot,
 			UnsignedInt portionLeft, UnsignedInt portionTop, UnsignedInt portionW, UnsignedInt portionH,
@@ -87,6 +88,9 @@ namespace ThreeView {
 		UnsignedInt myTexProgram;
 		UnsignedInt myVbo;
 		bool myReady, myNight;
+		libTFX::FileSystem const * myFiles;
+		libTFX::ADF::TimeOfDay myTimeOfDay;
+		bool myPaletteLoaded;
 		static UnsignedInt const maxV = 12288;
 		float myPos[maxV * 3], myCol[maxV * 4];
 		float myUV[maxV * 2];

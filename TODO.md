@@ -32,6 +32,13 @@ Then view:
 
 ## Done this session
 
+- **Version-aware .col palette paths** (match D3D9 `switchPalette`):
+  - TFX2/EF2000: `colours\pn_cd.col` / `d_cr1.col` / … by time-of-day; `p_ev.col` for NVG at night
+  - TFX3/TAW: `colours\*pal.col` / `nvgpal.col`
+  - Reload + clear texture cache when time-of-day or night-vision changes
+  - Stops probing TAW-only `1400pal.col` on EF2000 (was the greyscale + spam path)
+
+
 - **GLES2 textures**: `useTexture` / `useTexturePortion` / textured triangles & quads
   - Palette-mapped `i8_256x192` (.tm) expanded to RGBA via current .col palette
   - Reinterpreted path (shadows/clouds: 0–31 black alpha, 32–63 white alpha)
