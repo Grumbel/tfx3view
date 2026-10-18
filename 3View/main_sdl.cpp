@@ -67,6 +67,9 @@ namespace {
 				out << "time of day: " << libTFX::ADF::asString(s.timeOfDay) << "\n";
 				break;
 			}
+			case SDLK_F5:
+				rast.takeScreenshot();
+				break;
 			case SDLK_F12:
 				s.isInDebugMode = true;
 				break;
@@ -208,7 +211,7 @@ SignedInt main(int argc, char ** argv) {
 		state.parameters.BUILD_TEXTURES = false;
 
 		out << "logical radius: " << shape.logicalRadius() << "\n";
-		out << "controls: LMB rotate, RMB distance, wheel zoom, N night, F2 time, F12 debug, Q/Esc quit\n";
+		out << "controls: LMB rotate, RMB distance, wheel zoom, N night, F2 time, F5 screenshot, F12 debug, Q/Esc quit\n";
 
 		while (state.running) {
 			SDL_Event e;

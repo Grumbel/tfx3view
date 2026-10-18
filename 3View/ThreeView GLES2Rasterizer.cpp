@@ -11,6 +11,7 @@
 #include <cmath>
 #include <cstring>
 #include <vector>
+#include <cstdio>
 
 extern ASCIIStreamWriter out;
 extern ASCIIStreamWriter errors;
@@ -373,7 +374,75 @@ void GLES2Rasterizer::onWindowResized() {
 	glViewport(0,0,(GLsizei)myW,(GLsizei)myH);
 }
 void GLES2Rasterizer::onProjectionChanged(float z){ myZoom=z; }
-void GLES2Rasterizer::takeScreenshot(){ out << "screenshot: not implemented\n"; }
+void GLES2Rasterizer::takeScreenshot() {
+	if (!myGLContext || myW == 0 || myH == 0) {
+		errors << "screenshot: no GL context or empty window\n";
+		return;
+	}
+	SDL_GL_MakeCurrent(myWindow, static_cast<SDL_GLContext>(myGLContext));
+	// Read back buffer (RGBA). GLES2 default framebuffer is what we just drew.
+	std::vector<UnsignedInt1B> rgba(size_t(myW) * size_t(myH) * 4u);
+	glReadPixels(0, 0, (GLsizei)myW, (GLsizei)myH, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
+	GLenum err = glGetError();
+	if (err != GL_NO_ERROR) {
+		errors << "screenshot: glReadPixels failed (0x" << UnsignedInt(err) << ")\n";
+		return;
+	}
+
+	// Pick a free filename screenshot-NNN.bmp
+	char filename[64];
+	FILE * f = nullptr;
+	for (int n = 1; n < 1000; ++n) {
+		std::snprintf(filename, sizeof filename, "screenshot-%03d.bmp", n);
+		f = std::fopen(filename, "rb");
+		if (f) { std::fclose(f); f = nullptr; continue; }
+		f = std::fopen(filename, "wb");
+		break;
+	}
+	if (!f) {
+		errors << "screenshot: cannot open output file\n";
+		return;
+	}
+
+	// Uncompressed 24-bit BMP, bottom-up (matches GL origin).
+	UnsignedInt const width = myW;
+	UnsignedInt const height = myH;
+	UnsignedInt const rowStride = (width * 3u + 3u) & ~3u; // 4-byte aligned
+	UnsignedInt const pixelBytes = rowStride * height;
+	UnsignedInt1B header[54];
+	std::memset(header, 0, sizeof header);
+	header[0] = 'B'; header[1] = 'M';
+	auto put32 = [](UnsignedInt1B * p, UnsignedInt v) {
+		p[0] = UnsignedInt1B(v); p[1] = UnsignedInt1B(v >> 8);
+		p[2] = UnsignedInt1B(v >> 16); p[3] = UnsignedInt1B(v >> 24);
+	};
+	auto put16 = [](UnsignedInt1B * p, UnsignedInt v) {
+		p[0] = UnsignedInt1B(v); p[1] = UnsignedInt1B(v >> 8);
+	};
+	put32(header + 2, 54u + pixelBytes);
+	put32(header + 10, 54u);
+	put32(header + 14, 40u); // DIB size
+	put32(header + 18, width);
+	put32(header + 22, height); // positive = bottom-up
+	put16(header + 26, 1u);  // planes
+	put16(header + 28, 24u); // bpp
+	put32(header + 34, pixelBytes);
+
+	std::fwrite(header, 1, 54, f);
+	std::vector<UnsignedInt1B> row(rowStride, 0);
+	for (UnsignedInt y = 0; y < height; ++y) {
+		// GL read is bottom-up already for y=0 at bottom; BMP bottom-up wants same order.
+		UnsignedInt1B const * src = rgba.data() + size_t(y) * width * 4u;
+		for (UnsignedInt x = 0; x < width; ++x) {
+			row[x * 3u + 0] = src[x * 4u + 2]; // B
+			row[x * 3u + 1] = src[x * 4u + 1]; // G
+			row[x * 3u + 2] = src[x * 4u + 0]; // R
+		}
+		std::fwrite(row.data(), 1, rowStride, f);
+	}
+	std::fclose(f);
+	out << "screenshot written: " << filename << " (" << width << "x" << height << ")\n";
+}
 bool GLES2Rasterizer::canRasterize(){ return myGLContext!=nullptr; }
 
 Math::Point<float,3> const GLES2Rasterizer::projected(Math::Point<float,3> const &p) const {

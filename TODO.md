@@ -14,27 +14,22 @@ nix build -L .
 ## Recommended extract for viewing EF2000 shapes
 
 ```bash
-tfxdat extract  did.dat -o . --paths tools/ef2000-support.paths
-tfxdat textures did.dat -o .
+tfxdat textures did.dat -o .          # init3d + .tm/.raw + palettes
 tfxdat extract  did.dat -o out 3/efa1.3
 ./result/bin/3view out/3/efa1.3
+# F5 → screenshot-NNN.bmp in cwd
 ```
 
 ## Done
 
-- GLES2 textures + version-aware palettes
-- Path dictionaries + `tfxdat lookup` + `tfxdat textures`
-- **Projection parity**: GPU vertex shader matches D3D9 `onProjectionChanged`
-  - `zoomScaleX = zoom * h/w`, `zoomScaleY = zoom`
-  - `clip = (zoomX·x, −zoomY·y, z−near, z)` → same NDC xy as D3D9
-  - Perspective-correct UV (eye-space verts, divide in shader)
-  - `projectedToPixels` matches D3D9 half-screen formula
+- GLES2 textures, version-aware palettes, projection parity
+- Path dictionaries, `tfxdat lookup`, `tfxdat textures` (tables + textures + palettes)
+- **Screenshot**: F5 writes `screenshot-NNN.bmp` via glReadPixels
 
 ## Next
 
 - Font / text rasterization in GLES2
-- Screenshot implementation
-- Optional: extract palette files from `textures` command for convenience
+- Optional polish: Gouraud shading (currently flat of first vertex colour)
 
 ## Error messages (009)
 

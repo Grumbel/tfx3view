@@ -397,8 +397,49 @@ namespace {
 			}
 		}
 
+		// Also pull version-appropriate colour palettes (needed by 3view).
+		Number palOk = 0, palFail = 0;
+		std::vector<std::string> palettes;
+		{
+			using libTFX::TFXVersion;
+			auto v = dat.tfxVersion();
+			if (v == TFXVersion::adf || v == TFXVersion::taw) {
+				static char const * const taw[] = {
+					"colours\\0600pal.col", "colours\\0800pal.col", "colours\\1000pal.col",
+					"colours\\1200pal.col", "colours\\1400pal.col", "colours\\1600pal.col",
+					"colours\\1800pal.col", "colours\\2000pal.col", "colours\\moonpal.col",
+					"colours\\nomopal.col", "colours\\nvgpal.col"
+				};
+				for (auto * s : taw) palettes.push_back(s);
+			} else {
+				static char const * const ef[] = {
+					"colours\\pn_cd.col", "colours\\pt_cr.col", "colours\\pt_cd.col",
+					"colours\\d_cr1.col", "colours\\d_cr2.col", "colours\\d_cr3.col",
+					"colours\\pt_crh.col", "colours\\pn_rn.col", "colours\\pn_cr.col",
+					"colours\\p_ev.col"
+				};
+				for (auto * s : ef) palettes.push_back(s);
+			}
+		}
+		for (auto const & game : palettes) {
+			try {
+				auto const data = dat[Text::range(game.c_str())];
+				std::string fs = std::string(outdir) + "/" + toFsPath(game);
+				if (writeFile(fs, data)) {
+					out << "pal  " << game.c_str() << " (" << sizeOf(data) << " bytes)\n";
+					++palOk;
+				} else {
+					++palFail;
+				}
+			} catch (...) {
+				out << "miss " << game.c_str() << "\n";
+				++palFail;
+			}
+		}
+
 		out << "tables " << tablesOk << " ok / " << tablesFail << " miss; "
-		       "textures " << texOk << " ok / " << texFail << " miss\n";
+		       "textures " << texOk << " ok / " << texFail << " miss; "
+		       "palettes " << palOk << " ok / " << palFail << " miss\n";
 		return (tablesOk == 0) ? 1 : 0;
 	}
 
