@@ -13,6 +13,10 @@ namespace ThreeView {
 		void onProjectionChanged(float zoomScale);
 		void takeScreenshot();
 		bool canRasterize();
+		UnsignedInt screenWidth() const { return myW; }
+		UnsignedInt screenHeight() const { return myH; }
+		// Current 8×8 glyph height in pixels (scales with window).
+		UnsignedInt fontCellHeight() const { return 8u * (myFontScale ? myFontScale : 1u); }
 		Math::Point<float, 3> const projected(Math::Point<float, 3> const &) const;
 		Math::Point<SignedInt, 2> const projectedToPixels(Math::Point<float, 3> const &) const;
 		// threeDFile supplies [globaltextures] slots for useTexture(); may be null when only flat colours are needed.

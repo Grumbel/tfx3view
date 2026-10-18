@@ -845,16 +845,19 @@ SignedInt main(int argc, char ** argv) {
 						libTFX::ADF::asString(state.timeOfDay),
 						state.nightVision ? "on" : "off");
 				}
+				// Status at top-left; help anchored to bottom-left so scaled fonts never collide.
+				SignedInt const margin = 8;
 				rasterizer.rasterizeUserMessage(
 					Text::range(line),
-					Math::Point<SignedInt, 2>{ 8, 8 },
+					Math::Point<SignedInt, 2>{ margin, margin },
 					libTFX::ADF::Rasterizer::TextAlignment::topLeft
 				);
 				char help[] = "[ ] shape  PgUp/Dn  F11 full  F fit | pad: D-pad L/R hold  A ToD  Start quit";
+				SignedInt const bottomY = SignedInt(rasterizer.screenHeight()) - margin;
 				rasterizer.rasterizeUserMessage(
 					Text::range(help),
-					Math::Point<SignedInt, 2>{ 8, 20 },
-					libTFX::ADF::Rasterizer::TextAlignment::topLeft
+					Math::Point<SignedInt, 2>{ margin, bottomY > margin ? bottomY : margin },
+					libTFX::ADF::Rasterizer::TextAlignment::bottomLeft
 				);
 			}
 
