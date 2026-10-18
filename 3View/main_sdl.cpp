@@ -51,6 +51,7 @@ namespace {
 		UnsignedInt currentParameterSelection = 0;
 		// Shape browser (did.dat / ss\ssinfo.fn)
 		std::vector<std::string> shapeNames;
+		std::vector<char> shapeDead; // non-zero = failed to load; keep index stable
 		size_t shapeIndex = 0;
 		bool shapeDirty = false; // request load of shapeNames[shapeIndex]
 		bool browserMode = false;
@@ -88,16 +89,41 @@ namespace {
 
 	UnsignedInt const shapeBatchStep = 10; // Page Up/Down and held-skip size
 
+	bool shapeIsLive(ViewerState const & s, size_t index) {
+		return index < s.shapeNames.size()
+			&& (index >= s.shapeDead.size() || !s.shapeDead[index]);
+	}
+
+	// Move |delta| live entries in the given direction; skip known-dead slots.
+	// While a load is already pending, only strengthen direction — do not walk
+	// further so hold-repeat cannot jump past holes before they are marked dead.
 	void selectShapeDelta(ViewerState & s, int delta) {
 		if (s.shapeNames.empty() || delta == 0) return;
-		s.shapeNavDir = (delta > 0) ? +1 : -1;
-		size_t n = s.shapeNames.size();
-		if (delta > 0) {
-			s.shapeIndex = (s.shapeIndex + size_t(delta)) % n;
-		} else {
-			s.shapeIndex = (s.shapeIndex + n - (size_t(-delta) % n)) % n;
+		int const step = (delta > 0) ? +1 : -1;
+		s.shapeNavDir = step;
+		if (s.shapeDirty) {
+			return; // load/skip in progress; direction updated for the skipper
 		}
+		size_t const n = s.shapeNames.size();
+		int left = (delta > 0) ? delta : -delta;
+		size_t idx = s.shapeIndex;
+		size_t guard = n;
+		while (left > 0 && guard-- > 0) {
+			idx = (step > 0) ? (idx + 1) % n : (idx + n - 1) % n;
+			if (shapeIsLive(s, idx)) {
+				--left;
+			}
+		}
+		s.shapeIndex = idx;
 		s.shapeDirty = true;
+	}
+
+	void markShapeDead(ViewerState & s, size_t index) {
+		if (index >= s.shapeNames.size()) return;
+		if (s.shapeDead.size() < s.shapeNames.size()) {
+			s.shapeDead.resize(s.shapeNames.size(), 0);
+		}
+		s.shapeDead[index] = 1;
 	}
 
 	// ss\ssinfo.fn is a flat list (no official categories). Names often cluster by
@@ -556,6 +582,7 @@ SignedInt main(int argc, char ** argv) {
 		try {
 			auto const ssinfo = files[Text::range("ss\\ssinfo.fn")];
 			state.shapeNames = parseSsinfoCatalog(ssinfo);
+			state.shapeDead.assign(state.shapeNames.size(), 0);
 			out << "catalog: " << UnsignedInt(state.shapeNames.size())
 			    << " shapes from ss\\ssinfo.fn\n";
 			state.browserMode = !state.shapeNames.empty();
@@ -663,6 +690,7 @@ SignedInt main(int argc, char ** argv) {
 				if (dot != std::string::npos) id.resize(dot);
 				if (state.shapeNames.empty()) {
 					state.shapeNames.push_back(id);
+					state.shapeDead.push_back(0);
 					state.browserMode = true;
 				}
 				for (size_t i = 0; i < state.shapeNames.size(); ++i) {
@@ -673,6 +701,7 @@ SignedInt main(int argc, char ** argv) {
 				}
 				if (!loaded) {
 					state.shapeNames.insert(state.shapeNames.begin(), id);
+					state.shapeDead.insert(state.shapeDead.begin(), 0);
 					loaded = tryLoadIndex(0);
 				}
 			}
@@ -717,19 +746,23 @@ SignedInt main(int argc, char ** argv) {
 
 			if (state.shapeDirty && state.browserMode && !state.shapeNames.empty()) {
 				state.shapeDirty = false;
-				int const dir = (state.shapeNavDir >= 0) ? +1 : -1;
-				size_t attempts = state.shapeNames.size();
+				int const step = (state.shapeNavDir >= 0) ? +1 : -1;
+				size_t const n = state.shapeNames.size();
+				size_t attempts = n;
 				bool ok = false;
-				while (attempts-- > 0 && !state.shapeNames.empty()) {
-					if (state.shapeIndex >= state.shapeNames.size()) {
-						state.shapeIndex = 0;
+				while (attempts-- > 0) {
+					if (state.shapeIndex >= n) state.shapeIndex = 0;
+					if (!shapeIsLive(state, state.shapeIndex)) {
+						state.shapeIndex = (step > 0)
+							? (state.shapeIndex + 1) % n
+							: (state.shapeIndex + n - 1) % n;
+						continue;
 					}
 					std::string const path = shapePathFor(state.shapeNames[state.shapeIndex]);
 					try {
 						auto const data = files[Text::range(path.c_str())];
 						shape.reset(new libTFX::ADF::Shape(data, threeDFilesPerTimeOfDay, files, &out));
 						currentLabel = path;
-						// Keep zoom, FOV, distance, and orbit; only clear pan.
 						state.panX = 0.0f;
 						state.panY = 0.0f;
 						state.parameterUsageFlags = shape->computeParameterUsage();
@@ -739,23 +772,11 @@ SignedInt main(int argc, char ** argv) {
 						ok = true;
 						break;
 					} catch (...) {
-						// Drop unloadable entries so we never get stuck on them again.
-						out << "skip (removed from catalog): " << path.c_str() << "\n";
-						state.shapeNames.erase(state.shapeNames.begin() + std::ptrdiff_t(state.shapeIndex));
-						if (state.shapeNames.empty()) break;
-						if (dir < 0) {
-							// Moving backward: after erase, previous item shifts into this index-1.
-							if (state.shapeIndex == 0) {
-								state.shapeIndex = state.shapeNames.size() - 1;
-							} else {
-								--state.shapeIndex;
-							}
-						} else {
-							// Moving forward: next item shifts down into this index.
-							if (state.shapeIndex >= state.shapeNames.size()) {
-								state.shapeIndex = 0;
-							}
-						}
+						out << "skip (marked dead): " << path.c_str() << "\n";
+						markShapeDead(state, state.shapeIndex);
+						state.shapeIndex = (step > 0)
+							? (state.shapeIndex + 1) % n
+							: (state.shapeIndex + n - 1) % n;
 					}
 				}
 				if (!ok) {
