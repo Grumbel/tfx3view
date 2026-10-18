@@ -4,26 +4,19 @@
 
 See `git log -1`.
 
-## Controls
+## Shape browser
 
-**Mouse/keyboard:** LMB rotate, MMB pan, RMB distance, wheel zoom, N night, F2 time, F5 shot, F12 debug, Q/Esc quit
+```bash
+cd /path/to/game/PROGRAM   # contains did.dat
+3view                     # load ss\ssinfo.fn catalog, switch models in-app
+3view 3/efa1.3            # start on one shape; [ ] still cycles catalog if present
+3view --list              # print catalog ids
+```
 
-**Gamepad (SDL_GameController):**
-| Input | Action |
-|-------|--------|
-| Left stick | Rotate |
-| Right stick | Pan |
-| L2 / R2 | Distance closer / farther |
-| LB / RB or D-pad U/D | Zoom |
-| A or D-pad R | Next time of day |
-| D-pad L | Previous time of day |
-| B | Night vision toggle |
-| X | Screenshot |
-| Y | Debug dump (stdout) |
-| Back | Reset pan |
-| Start | Quit |
+Keys: `[` `]` or Left/Right — prev/next shape  
+Gamepad: D-pad left/right — prev/next shape
 
 ## Next
 
-- Optional: user-message outline polish
-- Optional: wireframe mode toggle
+- Optional: wireframe mode
+- Optional: filter catalog by substring

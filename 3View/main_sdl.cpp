@@ -14,6 +14,9 @@
 #include <cmath>
 #include <cstring>
 #include <cstdio>
+#include <vector>
+#include <string>
+#include <memory>
 
 POSIX::StandardOutputStream stdOut(false);
 POSIX::StandardOutputStream stdErr(true);
@@ -46,7 +49,75 @@ namespace {
 		libTFX::ADF::ShapeParameters parameters;
 		UnsignedInt4B parameterUsageFlags = 0;
 		UnsignedInt currentParameterSelection = 0;
+		// Shape browser (did.dat / ss\ssinfo.fn)
+		std::vector<std::string> shapeNames;
+		size_t shapeIndex = 0;
+		bool shapeDirty = false; // request load of shapeNames[shapeIndex]
+		bool browserMode = false;
 	};
+
+	// Parse ss\ssinfo.fn: decimal count then quoted identifiers ("EFA1").
+	std::vector<std::string> parseSsinfoCatalog(Range<Byte const> const & bytes) {
+		std::vector<std::string> names;
+		Range<ASCIICharacter const> text = reinterpreted<ASCIICharacter const>(bytes);
+		while (hasAny(text)) {
+			Text::skipWhitespace(text);
+			if (!hasAny(text)) break;
+			if (*text.toBeginning == '"') {
+				try {
+					auto id = Text::readIdentifier(text);
+					if (lengthOf(id) > 0 && lengthOf(id) <= 9) {
+						names.emplace_back(id.toBeginning, id.toEnd);
+					}
+				} catch (...) {
+					if (hasAny(text)) ++text.toBeginning;
+				}
+			} else {
+				// Skip the leading count or any non-quoted token.
+				++text.toBeginning;
+			}
+		}
+		return names;
+	}
+
+	// Path list fallback when ssinfo is missing (EF2000 partial dict).
+	std::vector<std::string> catalogFromPathHints() {
+		static char const * const hints[] = {
+			"efa", "efa1", "new_efa", "new_efa1", "mig29", "mig29c", "su27", "f15",
+			"f16", "f18", "tornado", "jaguar", "harrier", "a10", "b52", "kc135",
+			"awacs", "chinook", "apache", "hind", "hip", "tank", "truck", "sam"
+		};
+		std::vector<std::string> names;
+		for (auto * h : hints) names.push_back(h);
+		return names;
+	}
+
+	std::string shapePathFor(std::string const & id) {
+		return std::string("3\\") + id + ".3";
+	}
+
+	void selectShapeDelta(ViewerState & s, int delta) {
+		if (s.shapeNames.empty()) return;
+		size_t n = s.shapeNames.size();
+		if (delta > 0) {
+			s.shapeIndex = (s.shapeIndex + size_t(delta)) % n;
+		} else if (delta < 0) {
+			s.shapeIndex = (s.shapeIndex + n - (size_t(-delta) % n)) % n;
+		}
+		s.shapeDirty = true;
+	}
+
+	void applyDefaultShapeFlags(libTFX::ADF::ShapeParameters & p) {
+		p.flag0076DrawTerrain = true;
+		p.flag007B = true;
+		p.flag007C = true;
+		p.flag0087DrawPlanes = true;
+		p.flag0093DrawDetailedTerrain = true;
+		p.flag0094 = true;
+		p.isAGPAvailable = true;
+		p.BUILD_TEXTURES = false;
+	}
+
 
 	// Deadzone for analog sticks (SDL axis is −32768…32767).
 	float axisNorm(Sint16 value, float deadzone = 0.18f) {
@@ -187,8 +258,8 @@ namespace {
 			s.panY = 0.0f;
 			out << "pan reset\n";
 		}
-		if (dR && !gp.prevDpadR) cycleTimeOfDay(s);
-		if (dL && !gp.prevDpadL) cycleTimeOfDayBack(s);
+		if (dR && !gp.prevDpadR) selectShapeDelta(s, +1);
+		if (dL && !gp.prevDpadL) selectShapeDelta(s, -1);
 		if (dU && !gp.prevDpadU) {
 			s.zoom *= 1.15f;
 			if (s.zoom > 500.0f) s.zoom = 500.0f;
@@ -237,6 +308,16 @@ namespace {
 				break;
 			case SDLK_F12:
 				s.isInDebugMode = true;
+				break;
+			case SDLK_LEFTBRACKET:
+			case SDLK_COMMA:
+			case SDLK_LEFT:
+				selectShapeDelta(s, -1);
+				break;
+			case SDLK_RIGHTBRACKET:
+			case SDLK_PERIOD:
+			case SDLK_RIGHT:
+				selectShapeDelta(s, +1);
 				break;
 			default:
 				break;
@@ -327,13 +408,25 @@ SignedInt main(int argc, char ** argv) {
 	       "based on 3View 1.1 by Pjotr Krycztij\n"
 	       "build " << buildDateAndTime << "\n\n";
 
-	if (argc < 2) {
-		out << "usage: 3view <path-to-.3-file>\n"
-		       "\n"
-		       "Run with the current directory set to the game PROGRAM folder\n"
-		       "(the one that contains did.dat and/or extracted 3/).\n"
-		       "Extract archives with: tfxdat extract did.dat -o . 3/shape.3\n";
-		return 1;
+	// Args:
+	//   3view                  — browser mode (did.dat + ss\ssinfo.fn)
+	//   3view <shape.3>        — open one shape; still enables browser if ssinfo exists
+	//   3view --list           — print catalog and exit
+	bool listOnly = false;
+	char const * initialShapeArg = nullptr;
+	for (int i = 1; i < argc; ++i) {
+		if (0 == std::strcmp(argv[i], "--list") || 0 == std::strcmp(argv[i], "-l")) {
+			listOnly = true;
+		} else if (0 == std::strcmp(argv[i], "--help") || 0 == std::strcmp(argv[i], "-h")) {
+			out << "usage: 3view [shape.3 | --list]\n"
+			       "\n"
+			       "cwd must be the game PROGRAM folder (did.dat and/or extracted files).\n"
+			       "With no arguments, loads ss\\ssinfo.fn and lets you switch models in-app.\n"
+			       "Keys: [ ] or Left/Right — previous/next shape\n";
+			return 0;
+		} else {
+			initialShapeArg = argv[i];
+		}
 	}
 
 	if (0 != SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER)) {
@@ -363,46 +456,154 @@ SignedInt main(int argc, char ** argv) {
 		out << "file system ready (major version "
 		    << UnsignedInt(files.tfxMajorVersion()) << ")\n";
 
-		// ThreeDFiles loads palette/texture INI tables from the game tree.
-		// Required for shape texture slots; without game data this throws.
 		libTFX::ADF::ThreeDFiles threeDFilesPerTimeOfDay(files);
 
-		out << "opening shape: " << argv[1] << "\n";
-		Platform::ReadablyMappedFile shapeFile(argv[1]);
-		out << "loaded shape (" << lengthOf(shapeFile.range()) << " bytes)\n";
+		ViewerState state;
+		applyDefaultShapeFlags(state.parameters);
 
-		libTFX::ADF::Shape shape(
-			shapeFile.range(),
-			threeDFilesPerTimeOfDay,
-			files,
-			&out
-		);
+		// Build shape catalog from ss\ssinfo.fn when available.
+		try {
+			auto const ssinfo = files[Text::range("ss\\ssinfo.fn")];
+			state.shapeNames = parseSsinfoCatalog(ssinfo);
+			out << "catalog: " << UnsignedInt(state.shapeNames.size())
+			    << " shapes from ss\\ssinfo.fn\n";
+			state.browserMode = !state.shapeNames.empty();
+		} catch (...) {
+			out << "ss\\ssinfo.fn not found; shape browser limited\n";
+		}
+
+		if (listOnly) {
+			if (state.shapeNames.empty()) {
+				errors << "no catalog to list\n";
+				SDL_DestroyWindow(window);
+				SDL_Quit();
+				return 1;
+			}
+			for (size_t i = 0; i < state.shapeNames.size(); ++i) {
+				out << UnsignedInt(i) << "  3\\" << state.shapeNames[i].c_str() << ".3\n";
+			}
+			SDL_DestroyWindow(window);
+			SDL_Quit();
+			return 0;
+		}
+
+		std::unique_ptr<libTFX::ADF::Shape> shape;
+		std::string currentLabel;
+
+		auto tryLoadIndex = [&](size_t index) -> bool {
+			if (index >= state.shapeNames.size()) return false;
+			std::string const path = shapePathFor(state.shapeNames[index]);
+			try {
+				auto const data = files[Text::range(path.c_str())];
+				shape.reset(new libTFX::ADF::Shape(data, threeDFilesPerTimeOfDay, files, &out));
+				currentLabel = path;
+				state.shapeIndex = index;
+				state.distance = float(maximumOf(8u, shape->logicalRadius() * 3u));
+				state.panX = 0.0f;
+				state.panY = 0.0f;
+				state.parameterUsageFlags = shape->computeParameterUsage();
+				state.currentParameterSelection = 0;
+				while (Number(state.currentParameterSelection) < capacityOf(state.parameters.parameters)) {
+					if (0u != (state.parameterUsageFlags & (1u << state.currentParameterSelection))) {
+						break;
+					}
+					++state.currentParameterSelection;
+				}
+				out << "loaded " << path.c_str() << " (" << shape->logicalRadius() << " radius)\n";
+				SDL_SetWindowTitle(window, (std::string("3View — ") + path).c_str());
+				return true;
+			} catch (...) {
+				out << "skip " << path.c_str() << " (load failed)\n";
+				return false;
+			}
+		};
+
+		auto tryLoadFilesystemPath = [&](char const * fsPath) -> bool {
+			try {
+				Platform::ReadablyMappedFile shapeFile(fsPath);
+				shape.reset(new libTFX::ADF::Shape(
+					shapeFile.range(), threeDFilesPerTimeOfDay, files, &out));
+				currentLabel = fsPath;
+				state.distance = float(maximumOf(8u, shape->logicalRadius() * 3u));
+				state.panX = 0.0f;
+				state.panY = 0.0f;
+				state.parameterUsageFlags = shape->computeParameterUsage();
+				state.currentParameterSelection = 0;
+				out << "loaded " << fsPath << " (" << shape->logicalRadius() << " radius)\n";
+				SDL_SetWindowTitle(window, (std::string("3View — ") + fsPath).c_str());
+				// If catalog has a matching id, sync index.
+				{
+					char const * base = fsPath;
+					for (char const * p = fsPath; *p; ++p) {
+						if (*p == '/' || *p == '\\') base = p + 1;
+					}
+					std::string id = base;
+					if (id.size() > 2 && (id[id.size()-2] == '.' || id.find(".3") != std::string::npos)) {
+						auto dot = id.rfind('.');
+						if (dot != std::string::npos) id.resize(dot);
+					}
+					for (size_t i = 0; i < state.shapeNames.size(); ++i) {
+						if (state.shapeNames[i] == id) {
+							state.shapeIndex = i;
+							state.browserMode = true;
+							break;
+						}
+					}
+				}
+				return true;
+			} catch (...) {
+				return false;
+			}
+		};
+
+		bool loaded = false;
+		if (initialShapeArg) {
+			loaded = tryLoadFilesystemPath(initialShapeArg);
+			if (!loaded) {
+				// Treat as shape id or game path
+				std::string arg = initialShapeArg;
+				std::string id = arg;
+				if (id.size() > 2 && id[0] == '3' && (id[1] == '/' || id[1] == '\\')) {
+					id = id.substr(2);
+				}
+				auto dot = id.rfind('.');
+				if (dot != std::string::npos) id.resize(dot);
+				if (state.shapeNames.empty()) {
+					state.shapeNames.push_back(id);
+					state.browserMode = true;
+				}
+				for (size_t i = 0; i < state.shapeNames.size(); ++i) {
+					if (state.shapeNames[i] == id) {
+						loaded = tryLoadIndex(i);
+						break;
+					}
+				}
+				if (!loaded) {
+					state.shapeNames.insert(state.shapeNames.begin(), id);
+					loaded = tryLoadIndex(0);
+				}
+			}
+		} else if (!state.shapeNames.empty()) {
+			// Browser mode: first successfully loadable shape
+			for (size_t i = 0; i < state.shapeNames.size(); ++i) {
+				if (tryLoadIndex(i)) { loaded = true; break; }
+			}
+		}
+
+		if (!loaded || !shape) {
+			errors << "no shape could be loaded\n"
+			          "cwd should be the game PROGRAM folder with did.dat (or extracted 3/)\n";
+			SDL_DestroyWindow(window);
+			SDL_Quit();
+			return 1;
+		}
 
 		ThreeView::GLES2Rasterizer rasterizer(files, window, 0, 0);
 
-		ViewerState state;
-		// 3× radius leaves room to orbit; floor of 8 avoids starting inside tiny shapes.
-		state.distance = float(maximumOf(8u, shape.logicalRadius() * 3u));
-		state.parameterUsageFlags = shape.computeParameterUsage();
-		while (Number(state.currentParameterSelection) < capacityOf(state.parameters.parameters)) {
-			if (0u != (state.parameterUsageFlags & (1u << state.currentParameterSelection))) {
-				break;
-			}
-			++state.currentParameterSelection;
-		}
-		state.parameters.flag0076DrawTerrain = true;
-		state.parameters.flag007B = true;
-		state.parameters.flag007C = true;
-		state.parameters.flag0087DrawPlanes = true;
-		state.parameters.flag0093DrawDetailedTerrain = true;
-		state.parameters.flag0094 = true;
-		state.parameters.isAGPAvailable = true;
-		state.parameters.BUILD_TEXTURES = false;
-
-		out << "logical radius: " << shape.logicalRadius() << "\n";
-		out << "controls: LMB rotate, MMB pan, RMB distance, wheel zoom, N night, F2 time, F5 screenshot, F12 debug, Q/Esc quit\n";
-		out << "gamepad: L-stick rotate, R-stick pan, L2/R2 distance, LB/RB or D-pad zoom,\n"
-		       "         A/D-pad ToD, B night, X screenshot, Y debug, Back reset pan, Start quit\n";
+		out << "controls: LMB rotate, MMB pan, RMB distance, wheel zoom,\n"
+		       "          [ ] or Left/Right — prev/next shape, N night, F2 time, F5 shot, F12 debug, Q quit\n";
+		out << "gamepad: L-stick rotate, R-stick pan, L2/R2 distance, LB/RB zoom,\n"
+		       "         D-pad L/R prev/next shape, A ToD, B night, X shot, Y debug, Back reset pan, Start quit\n";
 
 		Gamepad gamepad;
 		gamepad.openFirst();
@@ -421,6 +622,36 @@ SignedInt main(int argc, char ** argv) {
 			}
 			applyGamepad(gamepad, state, rasterizer, dt);
 
+			if (state.shapeDirty && state.browserMode && !state.shapeNames.empty()) {
+				state.shapeDirty = false;
+				size_t start = state.shapeIndex;
+				bool ok = false;
+				for (size_t n = 0; n < state.shapeNames.size(); ++n) {
+					size_t i = (start + n) % state.shapeNames.size();
+					// tryLoadIndex is not in scope here - inline reload
+					std::string const path = shapePathFor(state.shapeNames[i]);
+					try {
+						auto const data = files[Text::range(path.c_str())];
+						shape.reset(new libTFX::ADF::Shape(data, threeDFilesPerTimeOfDay, files, &out));
+						currentLabel = path;
+						state.shapeIndex = i;
+						state.distance = float(maximumOf(8u, shape->logicalRadius() * 3u));
+						state.panX = 0.0f;
+						state.panY = 0.0f;
+						state.parameterUsageFlags = shape->computeParameterUsage();
+						out << "loaded " << path.c_str() << " (" << shape->logicalRadius() << " radius)\n";
+						SDL_SetWindowTitle(window, (std::string("3View — ") + path).c_str());
+						ok = true;
+						break;
+					} catch (...) {
+						out << "skip " << path.c_str() << "\n";
+					}
+				}
+				if (!ok) {
+					errors << "no further shapes could be loaded\n";
+				}
+			}
+
 			if (!rasterizer.canRasterize()) {
 				SDL_Delay(16);
 				continue;
@@ -435,7 +666,7 @@ SignedInt main(int argc, char ** argv) {
 
 			libTFX::ADF::ShapeRasterizeJob jobBuffer[1];
 			auto jobs = range(toBeginningOf(jobBuffer), toBeginningOf(jobBuffer));
-			shape.prepareRasterization(
+			shape->prepareRasterization(
 				jobs.toEnd,
 				state.parameters,
 				viewersDistance,
@@ -467,16 +698,25 @@ SignedInt main(int argc, char ** argv) {
 			// On-screen HUD so font/text path is exercised in the shape viewer.
 			{
 				char line[192];
-				std::snprintf(line, sizeof line, "%s  ToD:%s  NV:%s",
-					argv[1],
-					libTFX::ADF::asString(state.timeOfDay),
-					state.nightVision ? "on" : "off");
+				if (state.browserMode && !state.shapeNames.empty()) {
+					std::snprintf(line, sizeof line, "[%u/%u] %s  ToD:%s  NV:%s",
+						UnsignedInt(state.shapeIndex + 1),
+						UnsignedInt(state.shapeNames.size()),
+						currentLabel.c_str(),
+						libTFX::ADF::asString(state.timeOfDay),
+						state.nightVision ? "on" : "off");
+				} else {
+					std::snprintf(line, sizeof line, "%s  ToD:%s  NV:%s",
+						currentLabel.c_str(),
+						libTFX::ADF::asString(state.timeOfDay),
+						state.nightVision ? "on" : "off");
+				}
 				rasterizer.rasterizeUserMessage(
 					Text::range(line),
 					Math::Point<SignedInt, 2>{ 8, 8 },
 					libTFX::ADF::Rasterizer::TextAlignment::topLeft
 				);
-				char help[] = "LMB rot MMB pan RMB dist | pad: L rot R pan L2/R2 dist A ToD B nvg X shot Start quit";
+				char help[] = "[ ] shape  LMB rot MMB pan | pad: D-pad L/R shape  L stick rot  A ToD  B nvg  Start quit";
 				rasterizer.rasterizeUserMessage(
 					Text::range(help),
 					Math::Point<SignedInt, 2>{ 8, 20 },
