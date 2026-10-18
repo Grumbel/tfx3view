@@ -83,6 +83,8 @@ namespace {
 		return std::string("3\\") + id + ".3";
 	}
 
+	UnsignedInt const shapeBatchStep = 10; // Page Up/Down and held-skip size
+
 	void selectShapeDelta(ViewerState & s, int delta) {
 		if (s.shapeNames.empty()) return;
 		size_t n = s.shapeNames.size();
@@ -92,6 +94,54 @@ namespace {
 			s.shapeIndex = (s.shapeIndex + n - (size_t(-delta) % n)) % n;
 		}
 		s.shapeDirty = true;
+	}
+
+	// ss\ssinfo.fn is a flat list (no official categories). Names often cluster by
+	// prefix; this is a best-effort UI hint only.
+	char const * categoryHintFor(std::string const & id) {
+		auto starts = [&](char const * p) -> bool {
+			size_t n = std::strlen(p);
+			if (id.size() < n) return false;
+			for (size_t i = 0; i < n; ++i) {
+				char a = id[i], b = p[i];
+				if (a >= 'A' && a <= 'Z') a = char(a - 'A' + 'a');
+				if (b >= 'A' && b <= 'Z') b = char(b - 'A' + 'a');
+				if (a != b) return false;
+			}
+			return true;
+		};
+		// Aircraft / fighters
+		if (starts("efa") || starts("new_efa") || starts("mig") || starts("su2") || starts("su3")
+			|| starts("f15") || starts("f16") || starts("f18") || starts("f22") || starts("f117")
+			|| starts("torn") || starts("jagu") || starts("harr") || starts("mirage")
+			|| starts("rafale") || starts("typh") || starts("gripen") || starts("a10")
+			|| starts("b52") || starts("b1") || starts("b2") || starts("c130") || starts("c5")
+			|| starts("kc") || starts("awac") || starts("e3") || starts("an12") || starts("an24")
+			|| starts("il76") || starts("tu16") || starts("tu22") || starts("tu95")
+			|| starts("bear") || starts("backfire") || starts("foxbat") || starts("foxhound"))
+			return "aircraft";
+		if (starts("hind") || starts("hip") || starts("hokum") || starts("havoc")
+			|| starts("apache") || starts("cobra") || starts("chino") || starts("huey")
+			|| starts("blackh") || starts("lynx") || starts("puma") || starts("heli"))
+			return "helicopter";
+		if (starts("tank") || starts("t80") || starts("t72") || starts("m1") || starts("bradley")
+			|| starts("bmp") || starts("apc") || starts("truck") || starts("jeeb") || starts("jeep")
+			|| starts("sam") || starts("aaa") || starts("zsu") || starts("scud") || starts("arty"))
+			return "ground";
+		if (starts("ship") || starts("boat") || starts("frigate") || starts("carrier")
+			|| starts("cruiser") || starts("sub") || starts("oilrig") || starts("tanker"))
+			return "naval";
+		if (starts("air_") || starts("bldg") || starts("build") || starts("tower")
+			|| starts("hangar") || starts("runway") || starts("rwy") || starts("taxi")
+			|| starts("ctrl") || starts("twr") || starts("fuel") || starts("depot")
+			|| starts("bridge") || starts("road") || starts("tree") || starts("rock")
+			|| starts("house") || starts("barn") || starts("tent") || starts("camp"))
+			return "scenery";
+		if (starts("bomb") || starts("miss") || starts("mssl") || starts("rocket")
+			|| starts("agm") || starts("aim") || starts("aam") || starts("gbu")
+			|| starts("flare") || starts("chaff") || starts("smoke") || starts("explo"))
+			return "ordnance";
+		return "other";
 	}
 
 	void applyDefaultShapeFlags(libTFX::ADF::ShapeParameters & p) {
@@ -134,6 +184,9 @@ namespace {
 		bool prevDpadL = false, prevDpadR = false;
 		bool prevDpadU = false, prevDpadD = false;
 		bool prevLB = false, prevRB = false;
+		// Hold-to-repeat for shape D-pad (seconds until next step)
+		float dpadLRepeat = 0.f;
+		float dpadRRepeat = 0.f;
 
 		void close() {
 			if (pad) {
@@ -233,8 +286,26 @@ namespace {
 			s.panY = 0.0f;
 			out << "pan reset\n";
 		}
-		if (dR && !gp.prevDpadR) selectShapeDelta(s, +1);
-		if (dL && !gp.prevDpadL) selectShapeDelta(s, -1);
+		// D-pad L/R: shape step with hold-to-repeat (keyboard keys use OS auto-repeat).
+		auto holdStep = [&](bool down, bool prev, float & timer, int delta) {
+			if (!down) {
+				timer = 0.f;
+				return;
+			}
+			if (!prev) {
+				selectShapeDelta(s, delta);
+				timer = 0.35f; // initial delay before auto-repeat
+				return;
+			}
+			timer -= dt;
+			while (timer <= 0.f) {
+				selectShapeDelta(s, delta);
+				timer += 0.07f; // repeat interval while held
+			}
+		};
+		holdStep(dL, gp.prevDpadL, gp.dpadLRepeat, -1);
+		holdStep(dR, gp.prevDpadR, gp.dpadRRepeat, +1);
+
 		if (dU && !gp.prevDpadU) {
 			s.zoom *= 1.15f;
 			if (s.zoom > 500.0f) s.zoom = 500.0f;
@@ -293,6 +364,24 @@ namespace {
 			case SDLK_PERIOD:
 			case SDLK_RIGHT:
 				selectShapeDelta(s, +1);
+				break;
+			case SDLK_PAGEUP:
+				selectShapeDelta(s, -int(shapeBatchStep));
+				break;
+			case SDLK_PAGEDOWN:
+				selectShapeDelta(s, +int(shapeBatchStep));
+				break;
+			case SDLK_HOME:
+				if (!s.shapeNames.empty()) {
+					s.shapeIndex = 0;
+					s.shapeDirty = true;
+				}
+				break;
+			case SDLK_END:
+				if (!s.shapeNames.empty()) {
+					s.shapeIndex = s.shapeNames.size() - 1;
+					s.shapeDirty = true;
+				}
 				break;
 			default:
 				break;
@@ -576,9 +665,9 @@ SignedInt main(int argc, char ** argv) {
 		ThreeView::GLES2Rasterizer rasterizer(files, window, 0, 0);
 
 		out << "controls: LMB rotate, MMB pan, RMB distance, wheel zoom,\n"
-		       "          [ ] or Left/Right — prev/next shape, N night, F2 time, F5 shot, F12 debug, Q quit\n";
+		       "          [ ]/Left/Right shape, PgUp/PgDn x10, Home/End, N night, F2 time, F5 shot, Q quit\n";
 		out << "gamepad: L-stick rotate, R-stick pan, L2/R2 distance, LB/RB zoom,\n"
-		       "         D-pad L/R prev/next shape, A ToD, B night, X shot, Y debug, Back reset pan, Start quit\n";
+		       "         D-pad L/R shape (hold to repeat), A ToD, B night, X shot, Y debug, Back pan-reset, Start quit\n";
 
 		Gamepad gamepad;
 		gamepad.openFirst();
@@ -675,10 +764,12 @@ SignedInt main(int argc, char ** argv) {
 			{
 				char line[192];
 				if (state.browserMode && !state.shapeNames.empty()) {
-					std::snprintf(line, sizeof line, "[%u/%u] %s  ToD:%s  NV:%s",
+					char const * cat = categoryHintFor(state.shapeNames[state.shapeIndex]);
+					std::snprintf(line, sizeof line, "[%u/%u] %s (%s)  ToD:%s  NV:%s",
 						UnsignedInt(state.shapeIndex + 1),
 						UnsignedInt(state.shapeNames.size()),
 						currentLabel.c_str(),
+						cat,
 						libTFX::ADF::asString(state.timeOfDay),
 						state.nightVision ? "on" : "off");
 				} else {
@@ -692,7 +783,7 @@ SignedInt main(int argc, char ** argv) {
 					Math::Point<SignedInt, 2>{ 8, 8 },
 					libTFX::ADF::Rasterizer::TextAlignment::topLeft
 				);
-				char help[] = "[ ] shape  LMB rot MMB pan | pad: D-pad L/R shape  L stick rot  A ToD  B nvg  Start quit";
+				char help[] = "[ ] shape  PgUp/Dn x10  Home/End | pad: hold D-pad L/R  A ToD  B nvg  Start quit";
 				rasterizer.rasterizeUserMessage(
 					Text::range(help),
 					Math::Point<SignedInt, 2>{ 8, 20 },
