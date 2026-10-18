@@ -14,38 +14,27 @@ nix build -L .
 ## Recommended extract for viewing EF2000 shapes
 
 ```bash
-# cwd = game PROGRAM folder (contains did.dat)
-tfxdat extract  did.dat -o . --paths tools/ef2000-support.paths   # palettes + init3d
-tfxdat textures did.dat -o .                                      # all .tm/.raw from init3d
+tfxdat extract  did.dat -o . --paths tools/ef2000-support.paths
+tfxdat textures did.dat -o .
 tfxdat extract  did.dat -o out 3/efa1.3
 ./result/bin/3view out/3/efa1.3
-```
-
-`tfxdat textures` parses `[dir] tm=` and `[globaltextures]` from `3\init3d.txt`
-(or TAW `3\red*.ini`) and extracts `tm_dir\name.tm` / `agp\name.raw`.
-
-## tfxdat commands
-
-```bash
-tfxdat list     did.dat
-tfxdat lookup   did.dat --paths tools/ef2000-shapes.paths
-tfxdat dump     did.dat -o dump/
-tfxdat extract  did.dat -o out --paths tools/ef2000-shapes.paths
-tfxdat textures did.dat -o .
 ```
 
 ## Done
 
 - GLES2 textures + version-aware palettes
-- Path dictionaries + `tfxdat lookup`
-- `tfxdat textures` — init3d / red*.ini → extract referenced .tm/.raw
+- Path dictionaries + `tfxdat lookup` + `tfxdat textures`
+- **Projection parity**: GPU vertex shader matches D3D9 `onProjectionChanged`
+  - `zoomScaleX = zoom * h/w`, `zoomScaleY = zoom`
+  - `clip = (zoomX·x, −zoomY·y, z−near, z)` → same NDC xy as D3D9
+  - Perspective-correct UV (eye-space verts, divide in shader)
+  - `projectedToPixels` matches D3D9 half-screen formula
 
 ## Next
 
-- Projection parity (compare with D3D9 projection constants)
 - Font / text rasterization in GLES2
 - Screenshot implementation
-- Optional: also extract palette files from `textures` command for convenience
+- Optional: extract palette files from `textures` command for convenience
 
 ## Error messages (009)
 

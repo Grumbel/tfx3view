@@ -17,16 +17,31 @@ extern ASCIIStreamWriter errors;
 
 namespace ThreeView {
 namespace {
+	// Eye-space TFX (+Z in front). Match D3D9 onProjectionChanged:
+	//   zoomScaleX = zoom * height/width, zoomScaleY = zoom
+	//   clip = (zoomX * x, -zoomY * y, z - near, z) → NDC xy = (zoomX*x/z, -zoomY*y/z)
+	// Perspective divide in the GPU gives correct UV interpolation (unlike CPU-projected verts).
 	char const * vsFlat =
+		"uniform vec2 uZoom;\n"
 		"attribute vec3 aPos;\nattribute vec4 aCol;\nvarying vec4 vCol;\n"
-		"void main(){gl_Position=vec4(aPos,1.0);vCol=aCol;}\n";
+		"void main(){\n"
+		"  float z = max(aPos.z, 0.05);\n"
+		"  gl_Position = vec4(uZoom.x * aPos.x, -uZoom.y * aPos.y, z - 0.05, z);\n"
+		"  vCol = aCol;\n"
+		"}\n";
 	char const * fsFlat =
 		"precision mediump float;\nvarying vec4 vCol;\n"
 		"void main(){gl_FragColor=vCol;}\n";
 	char const * vsTex =
+		"uniform vec2 uZoom;\n"
 		"attribute vec3 aPos;\nattribute vec4 aCol;\nattribute vec2 aUV;\n"
 		"varying vec4 vCol;\nvarying vec2 vUV;\n"
-		"void main(){gl_Position=vec4(aPos,1.0);vCol=aCol;vUV=aUV;}\n";
+		"void main(){\n"
+		"  float z = max(aPos.z, 0.05);\n"
+		"  gl_Position = vec4(uZoom.x * aPos.x, -uZoom.y * aPos.y, z - 0.05, z);\n"
+		"  vCol = aCol;\n"
+		"  vUV = aUV;\n"
+		"}\n";
 	char const * fsTex =
 		"precision mediump float;\nvarying vec4 vCol;\nvarying vec2 vUV;\n"
 		"uniform sampler2D uTex;\n"
@@ -67,14 +82,22 @@ namespace {
 		return p;
 	}
 
-	// TFX view space: +Z is in front of the camera.
-	void project(Math::Point<float,3> const & e, float zoom, float aspect,
-	             float & nx, float & ny, float & nz) {
-		float z = e.z < 0.05f ? 0.05f : e.z;
-		float inv = (1.0f / z) * zoom;
-		nx = (e.x * inv) / aspect;
-		ny = -(e.y * inv);
-		nz = 1.0f - (1.0f / (1.0f + z * 0.01f));
+	// D3D9-equivalent projection (see onProjectionChanged).
+	// zoomScaleX = zoom * h/w, zoomScaleY = zoom; NDC after divide by z.
+	void projectEye(Math::Point<float,3> const & e, float zoom, UnsignedInt w, UnsignedInt h,
+	                float & ndcX, float & ndcY, float & ndcZ) {
+		float const z = e.z < 0.05f ? 0.05f : e.z;
+		float const zoomX = zoom * float(h ? h : 1) / float(w ? w : 1);
+		float const zoomY = zoom;
+		ndcX = (zoomX * e.x) / z;
+		ndcY = (-zoomY * e.y) / z;
+		// Matches clip.z/clip.w with clip = (..., z - 0.05, z).
+		ndcZ = (z - 0.05f) / z;
+	}
+
+	void zoomScales(float zoom, UnsignedInt w, UnsignedInt h, float & zoomX, float & zoomY) {
+		zoomX = zoom * float(h ? h : 1) / float(w ? w : 1);
+		zoomY = zoom;
 	}
 
 	void dimensionsForType(libTFX::ADF::TextureType type, UnsignedInt & w, UnsignedInt & h) {
@@ -258,11 +281,10 @@ void GLES2Rasterizer::pushTriangle(Math::Point<float,3> const &a, Math::Point<fl
 		Math::Point<float,3> const &c, float r, float g, float bl, float al) {
 	if (myTexCount) flushTexturedTriangles();
 	if (myCount+3>maxV) flushTriangles();
-	float aspect = float(myW)/float(myH?myH:1);
 	Math::Point<float,3> const pts[3]={a,b,c};
 	for (int i=0;i<3;++i) {
-		float nx,ny,nz; project(pts[i],myZoom,aspect,nx,ny,nz);
-		myPos[myCount*3+0]=nx; myPos[myCount*3+1]=ny; myPos[myCount*3+2]=nz;
+		// Eye-space; vertex shader applies D3D9-matching projection.
+		myPos[myCount*3+0]=pts[i].x; myPos[myCount*3+1]=pts[i].y; myPos[myCount*3+2]=pts[i].z;
 		myCol[myCount*4+0]=r; myCol[myCount*4+1]=g; myCol[myCount*4+2]=bl; myCol[myCount*4+3]=al;
 		++myCount;
 	}
@@ -277,7 +299,6 @@ void GLES2Rasterizer::pushTexturedTriangle(Math::Point<float,3> const &a, Math::
 		pushTriangle(a,b,c,1,0,1,1);
 		return;
 	}
-	float aspect = float(myW)/float(myH?myH:1);
 	Math::Point<float,3> const pts[3]={a,b,c};
 	UV const uvs[3]={ua,ub,uc};
 	float const pl = float(myBoundTexture->portionLeft);
@@ -285,8 +306,7 @@ void GLES2Rasterizer::pushTexturedTriangle(Math::Point<float,3> const &a, Math::
 	float const pw = float(myBoundTexture->width);
 	float const ph = float(myBoundTexture->height);
 	for (int i=0;i<3;++i) {
-		float nx,ny,nz; project(pts[i],myZoom,aspect,nx,ny,nz);
-		myPos[myTexCount*3+0]=nx; myPos[myTexCount*3+1]=ny; myPos[myTexCount*3+2]=nz;
+		myPos[myTexCount*3+0]=pts[i].x; myPos[myTexCount*3+1]=pts[i].y; myPos[myTexCount*3+2]=pts[i].z;
 		myCol[myTexCount*4+0]=myTexColor[0];
 		myCol[myTexCount*4+1]=myTexColor[1];
 		myCol[myTexCount*4+2]=myTexColor[2];
@@ -304,6 +324,9 @@ void GLES2Rasterizer::flushTriangles() {
 	if (!myCount) return;
 	ensurePrograms();
 	glUseProgram(myProgram);
+	float zx, zy; zoomScales(myZoom, myW, myH, zx, zy);
+	GLint loc = glGetUniformLocation(myProgram, "uZoom");
+	if (loc >= 0) glUniform2f(loc, zx, zy);
 	glBindBuffer(GL_ARRAY_BUFFER, myVbo);
 	Size pb=myCount*3*sizeof(float), cb=myCount*4*sizeof(float);
 	glBufferData(GL_ARRAY_BUFFER, pb+cb, nullptr, GL_STREAM_DRAW);
@@ -322,6 +345,9 @@ void GLES2Rasterizer::flushTexturedTriangles() {
 	if (!myTexCount || !myBoundTexture) { myTexCount = 0; return; }
 	ensurePrograms();
 	glUseProgram(myTexProgram);
+	float zx, zy; zoomScales(myZoom, myW, myH, zx, zy);
+	GLint locZ = glGetUniformLocation(myTexProgram, "uZoom");
+	if (locZ >= 0) glUniform2f(locZ, zx, zy);
 	GLint loc = glGetUniformLocation(myTexProgram, "uTex");
 	if (loc >= 0) glUniform1i(loc, 0);
 	glActiveTexture(GL_TEXTURE0);
@@ -351,15 +377,21 @@ void GLES2Rasterizer::takeScreenshot(){ out << "screenshot: not implemented\n"; 
 bool GLES2Rasterizer::canRasterize(){ return myGLContext!=nullptr; }
 
 Math::Point<float,3> const GLES2Rasterizer::projected(Math::Point<float,3> const &p) const {
-	float a=float(myW)/float(myH?myH:1), nx,ny,nz;
-	project(p,myZoom,a,nx,ny,nz);
-	return Math::Point<float,3>{nx,ny,nz};
+	float nx, ny, nz;
+	projectEye(p, myZoom, myW, myH, nx, ny, nz);
+	return Math::Point<float,3>{nx, ny, nz};
 }
 Math::Point<SignedInt,2> const GLES2Rasterizer::projectedToPixels(Math::Point<float,3> const &p) const {
-	auto n=projected(p);
+	// Match D3D9Rasterizer::projectedToPixels:
+	//   screen.x = halfW + (proj.x * halfW / proj.z) with proj from eye * projection matrix
+	// which is equivalent to halfW * (1 + ndcX) with ndcX = zoomX*x/z.
+	float ndcX, ndcY, ndcZ;
+	projectEye(p, myZoom, myW, myH, ndcX, ndcY, ndcZ);
+	float const halfW = float(myW) * 0.5f;
+	float const halfH = float(myH) * 0.5f;
 	return Math::Point<SignedInt,2>{
-		SignedInt((n.x*0.5f+0.5f)*myW),
-		SignedInt((1.f-(n.y*0.5f+0.5f))*myH)
+		SignedInt(halfW + ndcX * halfW + 0.5f),
+		SignedInt(halfH - ndcY * halfH + 0.5f)
 	};
 }
 
