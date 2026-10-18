@@ -40,7 +40,7 @@ namespace {
 	}
 }
 
-GLES2Rasterizer::GLES2Rasterizer(libTFX::FileSystem const &, SDL_Window * window,
+GLES2Rasterizer::GLES2Rasterizer(libTFX::FileSystem const & files, SDL_Window * window,
 		UnsignedInt, UnsignedInt)
 	: myWindow(window), myGLContext(nullptr), myW(800), myH(600), myZoom(1.f)
 	, myProgram(0), myVbo(0), myReady(false), myNight(false), myCount(0)
