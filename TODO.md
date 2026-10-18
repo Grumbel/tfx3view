@@ -4,19 +4,26 @@
 
 See `git log -1`.
 
-## Build
+## Controls
 
-```bash
-nix build -L .
-```
+**Mouse/keyboard:** LMB rotate, MMB pan, RMB distance, wheel zoom, N night, F2 time, F5 shot, F12 debug, Q/Esc quit
 
-## Done (recent)
-
-- MMB pan; **pan Y direction reversed** (drag down moves model down)
-- GLES2 **text**: 8×8 font atlas from D3D9 fontTexels, orthographic quads,
-  `rasterize` / `rasterizeUserMessage` with TextAlignment
+**Gamepad (SDL_GameController):**
+| Input | Action |
+|-------|--------|
+| Left stick | Rotate |
+| Right stick | Pan |
+| L2 / R2 | Distance closer / farther |
+| LB / RB or D-pad U/D | Zoom |
+| A or D-pad R | Next time of day |
+| D-pad L | Previous time of day |
+| B | Night vision toggle |
+| X | Screenshot |
+| Y | Debug dump (stdout) |
+| Back | Reset pan |
+| Start | Quit |
 
 ## Next
 
-- Optional: user-message outline (black under white) like D3D9
+- Optional: user-message outline polish
 - Optional: wireframe mode toggle

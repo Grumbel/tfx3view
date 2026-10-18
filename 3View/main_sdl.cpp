@@ -48,7 +48,174 @@ namespace {
 		UnsignedInt currentParameterSelection = 0;
 	};
 
-	void handleEvent(SDL_Event const & e, ViewerState & s, ThreeView::GLES2Rasterizer & rast) {
+	// Deadzone for analog sticks (SDL axis is −32768…32767).
+	float axisNorm(Sint16 value, float deadzone = 0.18f) {
+		float n = float(value) / 32767.0f;
+		if (n > 1.0f) n = 1.0f;
+		if (n < -1.0f) n = -1.0f;
+		if (n > -deadzone && n < deadzone) return 0.0f;
+		// Rescale so motion starts at 0 just outside the deadzone.
+		float const sign = n < 0.0f ? -1.0f : 1.0f;
+		return sign * (std::fabs(n) - deadzone) / (1.0f - deadzone);
+	}
+
+	float triggerNorm(Sint16 value) {
+		// Triggers are 0…32767 on most controllers via GameController API.
+		float n = float(value) / 32767.0f;
+		if (n < 0.05f) return 0.0f;
+		if (n > 1.0f) n = 1.0f;
+		return n;
+	}
+
+	struct Gamepad {
+		SDL_GameController * pad = nullptr;
+		SDL_JoystickID instanceId = -1;
+		// Edge detection for buttons
+		bool prevA = false, prevB = false, prevX = false, prevY = false;
+		bool prevBack = false, prevStart = false;
+		bool prevDpadL = false, prevDpadR = false;
+		bool prevDpadU = false, prevDpadD = false;
+		bool prevLB = false, prevRB = false;
+
+		void close() {
+			if (pad) {
+				SDL_GameControllerClose(pad);
+				pad = nullptr;
+				instanceId = -1;
+			}
+		}
+
+		bool openIndex(int index) {
+			if (!SDL_IsGameController(index)) return false;
+			SDL_GameController * c = SDL_GameControllerOpen(index);
+			if (!c) return false;
+			close();
+			pad = c;
+			instanceId = SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(c));
+			out << "gamepad: " << SDL_GameControllerName(c) << "\n";
+			return true;
+		}
+
+		void openFirst() {
+			int const n = SDL_NumJoysticks();
+			for (int i = 0; i < n; ++i) {
+				if (openIndex(i)) return;
+			}
+		}
+	};
+
+	void cycleTimeOfDay(ViewerState & s) {
+		UnsignedInt t = static_cast<UnsignedInt>(s.timeOfDay) + 1u;
+		if (t >= static_cast<UnsignedInt>(libTFX::ADF::TimeOfDay::_number)) {
+			t = 0;
+		}
+		s.timeOfDay = static_cast<libTFX::ADF::TimeOfDay>(t);
+		out << "time of day: " << libTFX::ADF::asString(s.timeOfDay) << "\n";
+	}
+
+	void cycleTimeOfDayBack(ViewerState & s) {
+		UnsignedInt t = static_cast<UnsignedInt>(s.timeOfDay);
+		if (t == 0) {
+			t = static_cast<UnsignedInt>(libTFX::ADF::TimeOfDay::_number) - 1u;
+		} else {
+			--t;
+		}
+		s.timeOfDay = static_cast<libTFX::ADF::TimeOfDay>(t);
+		out << "time of day: " << libTFX::ADF::asString(s.timeOfDay) << "\n";
+	}
+
+	// Continuous axes + edge-triggered buttons. Call once per frame after PollEvent.
+	void applyGamepad(Gamepad & gp, ViewerState & s, ThreeView::GLES2Rasterizer & rast, float dt) {
+		if (!gp.pad) return;
+		if (!SDL_GameControllerGetAttached(gp.pad)) {
+			gp.close();
+			return;
+		}
+
+		// --- Analog: left stick = rotate (LMB), right stick = pan (MMB) ---
+		float const lx = axisNorm(SDL_GameControllerGetAxis(gp.pad, SDL_CONTROLLER_AXIS_LEFTX));
+		float const ly = axisNorm(SDL_GameControllerGetAxis(gp.pad, SDL_CONTROLLER_AXIS_LEFTY));
+		float const rx = axisNorm(SDL_GameControllerGetAxis(gp.pad, SDL_CONTROLLER_AXIS_RIGHTX));
+		float const ry = axisNorm(SDL_GameControllerGetAxis(gp.pad, SDL_CONTROLLER_AXIS_RIGHTY));
+
+		float const rotSpeed = 1.8f * dt; // rad/s at full deflection
+		s.rotationY -= lx * rotSpeed;
+		s.rotationX += ly * rotSpeed;
+
+		float const panSpeed = (s.distance / (s.zoom * 2.5f)) * dt;
+		s.panX += rx * panSpeed;
+		s.panY += ry * panSpeed;
+
+		// --- Triggers: L2 closer, R2 farther (RMB distance) ---
+		float const l2 = triggerNorm(SDL_GameControllerGetAxis(gp.pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT));
+		float const r2 = triggerNorm(SDL_GameControllerGetAxis(gp.pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT));
+		if (l2 > 0.0f || r2 > 0.0f) {
+			float const factor = Math::raisedToPower(1.0f + 2.5f * dt, r2 - l2);
+			s.distance *= factor;
+			if (s.distance < 0.1f) s.distance = 0.1f;
+			if (s.distance > 1.0e6f) s.distance = 1.0e6f;
+		}
+
+		// --- Buttons (edge triggered) ---
+		auto pressed = [&](SDL_GameControllerButton b) -> bool {
+			return SDL_GameControllerGetButton(gp.pad, b) != 0;
+		};
+		bool const a = pressed(SDL_CONTROLLER_BUTTON_A);
+		bool const b = pressed(SDL_CONTROLLER_BUTTON_B);
+		bool const x = pressed(SDL_CONTROLLER_BUTTON_X);
+		bool const y = pressed(SDL_CONTROLLER_BUTTON_Y);
+		bool const back = pressed(SDL_CONTROLLER_BUTTON_BACK);
+		bool const start = pressed(SDL_CONTROLLER_BUTTON_START);
+		bool const dL = pressed(SDL_CONTROLLER_BUTTON_DPAD_LEFT);
+		bool const dR = pressed(SDL_CONTROLLER_BUTTON_DPAD_RIGHT);
+		bool const dU = pressed(SDL_CONTROLLER_BUTTON_DPAD_UP);
+		bool const dD = pressed(SDL_CONTROLLER_BUTTON_DPAD_DOWN);
+		bool const lb = pressed(SDL_CONTROLLER_BUTTON_LEFTSHOULDER);
+		bool const rb = pressed(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER);
+
+		if (a && !gp.prevA) cycleTimeOfDay(s);
+		if (b && !gp.prevB) {
+			s.nightVision = !s.nightVision;
+			out << "night vision: " << (s.nightVision ? "on" : "off") << "\n";
+		}
+		if (x && !gp.prevX) rast.takeScreenshot();
+		if (y && !gp.prevY) s.isInDebugMode = true;
+		if (start && !gp.prevStart) s.running = false;
+		if (back && !gp.prevBack) {
+			// Reset view translation / modest recentre of rotation.
+			s.panX = 0.0f;
+			s.panY = 0.0f;
+			out << "pan reset\n";
+		}
+		if (dR && !gp.prevDpadR) cycleTimeOfDay(s);
+		if (dL && !gp.prevDpadL) cycleTimeOfDayBack(s);
+		if (dU && !gp.prevDpadU) {
+			s.zoom *= 1.15f;
+			if (s.zoom > 500.0f) s.zoom = 500.0f;
+		}
+		if (dD && !gp.prevDpadD) {
+			s.zoom *= (1.0f / 1.15f);
+			if (s.zoom < 0.01f) s.zoom = 0.01f;
+		}
+		// Shoulders also zoom (held = continuous)
+		if (lb) {
+			s.zoom *= Math::raisedToPower(1.0f / 1.15f, dt * 4.0f);
+			if (s.zoom < 0.01f) s.zoom = 0.01f;
+		}
+		if (rb) {
+			s.zoom *= Math::raisedToPower(1.15f, dt * 4.0f);
+			if (s.zoom > 500.0f) s.zoom = 500.0f;
+		}
+
+		gp.prevA = a; gp.prevB = b; gp.prevX = x; gp.prevY = y;
+		gp.prevBack = back; gp.prevStart = start;
+		gp.prevDpadL = dL; gp.prevDpadR = dR;
+		gp.prevDpadU = dU; gp.prevDpadD = dD;
+		gp.prevLB = lb; gp.prevRB = rb;
+	}
+
+
+	void handleEvent(SDL_Event const & e, ViewerState & s, ThreeView::GLES2Rasterizer & rast, Gamepad & gp) {
 		switch (e.type) {
 		case SDL_QUIT:
 			s.running = false;
@@ -62,15 +229,9 @@ namespace {
 			case SDLK_n:
 				s.nightVision = !s.nightVision;
 				break;
-			case SDLK_F2: {
-				UnsignedInt t = static_cast<UnsignedInt>(s.timeOfDay) + 1u;
-				if (t >= static_cast<UnsignedInt>(libTFX::ADF::TimeOfDay::_number)) {
-					t = 0;
-				}
-				s.timeOfDay = static_cast<libTFX::ADF::TimeOfDay>(t);
-				out << "time of day: " << libTFX::ADF::asString(s.timeOfDay) << "\n";
+			case SDLK_F2:
+				cycleTimeOfDay(s);
 				break;
-			}
 			case SDLK_F5:
 				rast.takeScreenshot();
 				break;
@@ -133,6 +294,19 @@ namespace {
 				rast.onWindowResized();
 			}
 			break;
+		case SDL_CONTROLLERDEVICEADDED:
+			if (!gp.pad) {
+				gp.openIndex(e.cdevice.which);
+			}
+			break;
+		case SDL_CONTROLLERDEVICEREMOVED:
+			if (gp.pad && e.cdevice.which == gp.instanceId) {
+				out << "gamepad disconnected
+";
+				gp.close();
+				gp.openFirst(); // try another
+			}
+			break;
 		default:
 			break;
 		}
@@ -163,7 +337,7 @@ SignedInt main(int argc, char ** argv) {
 		return 1;
 	}
 
-	if (0 != SDL_Init(SDL_INIT_VIDEO)) {
+	if (0 != SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER)) {
 		errors << "SDL_Init failed: " << SDL_GetError() << "\n";
 		return 1;
 	}
@@ -228,12 +402,25 @@ SignedInt main(int argc, char ** argv) {
 
 		out << "logical radius: " << shape.logicalRadius() << "\n";
 		out << "controls: LMB rotate, MMB pan, RMB distance, wheel zoom, N night, F2 time, F5 screenshot, F12 debug, Q/Esc quit\n";
+		out << "gamepad: L-stick rotate, R-stick pan, L2/R2 distance, LB/RB or D-pad zoom,\n"
+		       "         A/D-pad ToD, B night, X screenshot, Y debug, Back reset pan, Start quit\n";
 
+		Gamepad gamepad;
+		gamepad.openFirst();
+
+		Uint32 prevTicks = SDL_GetTicks();
 		while (state.running) {
+			Uint32 const now = SDL_GetTicks();
+			float dt = float(now - prevTicks) * (1.0f / 1000.0f);
+			prevTicks = now;
+			if (dt < 0.0f) dt = 0.0f;
+			if (dt > 0.1f) dt = 0.1f; // avoid jumps after stalls
+
 			SDL_Event e;
 			while (SDL_PollEvent(&e)) {
-				handleEvent(e, state, rasterizer);
+				handleEvent(e, state, rasterizer, gamepad);
 			}
+			applyGamepad(gamepad, state, rasterizer, dt);
 
 			if (!rasterizer.canRasterize()) {
 				SDL_Delay(16);
@@ -290,7 +477,7 @@ SignedInt main(int argc, char ** argv) {
 					Math::Point<SignedInt, 2>{ 8, 8 },
 					libTFX::ADF::Rasterizer::TextAlignment::topLeft
 				);
-				char help[] = "LMB rot  MMB pan  RMB dist  wheel zoom  F5 shot  F2 time  N nvg  Q quit";
+				char help[] = "LMB rot MMB pan RMB dist | pad: L rot R pan L2/R2 dist A ToD B nvg X shot Start quit";
 				rasterizer.rasterizeUserMessage(
 					Text::range(help),
 					Math::Point<SignedInt, 2>{ 8, 20 },
@@ -301,6 +488,7 @@ SignedInt main(int argc, char ** argv) {
 			rasterizer.completeRasterization();
 			SDL_Delay(16);
 		}
+		gamepad.close();
 	} catch (...) {
 		errors << "\n"
 		          "3view failed.\n"
