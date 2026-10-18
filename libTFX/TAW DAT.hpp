@@ -135,6 +135,8 @@ namespace libTFX {
 			Number								myNumberOfFiles;
 			DAT::Hash							myFileHashes[maximalNumberOfFiles];
 			Range<Byte const>					myFiles[maximalNumberOfFiles];
+			// True if myFiles[i] was allocated (RA decompress); false if it aliases myFile mmap.
+			bool								myFileOwned[maximalNumberOfFiles];
 		};
 
 

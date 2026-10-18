@@ -309,6 +309,7 @@ namespace libTFX {
 					auto const rawData = range(toFilesBeginning + offsetInBytes, sizeInBytes);
 
 					// If the file is RA-compressed, extract its data to a newly allocated block of memory.
+					Number const fileIndex = toFile - toBeginningOf(myFiles);
 					if(sizeof(RA::Header) < sizeInBytes && 'R' == rawData.toBeginning[0] && 'A' == rawData.toBeginning[1]) {
 
 						auto const & RAHeader = *reinterpret_cast<RA::Header const *>(rawData.toBeginning);
@@ -318,10 +319,12 @@ namespace libTFX {
 						auto const data = Memory::reserveRange<Byte>(RAHeader.decompressedSizeInBytes);
 						RA::decompress(data, rawData);
 						(*toFile) = data;
+						myFileOwned[fileIndex] = true;
 
 					} else { // Otherwise, use the mapped memory directly.
 
 						(*toFile) = rawData;
+						myFileOwned[fileIndex] = false;
 
 					}
 				} // for each file entry
@@ -330,6 +333,9 @@ namespace libTFX {
 				// Zero the remaining file entries.
 				Memory::zero(range(toHash, toEndOf(myFileHashes)));
 				Memory::zero(range(toFile, toEndOf(myFiles)));
+				for(Number i = numberOfFiles; i < maximalNumberOfFiles; ++i) {
+					myFileOwned[i] = false;
+				}
 			}
 
 			out << ".dat loaded successfully\n"
@@ -366,8 +372,12 @@ namespace libTFX {
 		// Destructor. Releases all files from the .dat file.
 		DATFile::~DATFile() NOEXCEPT {
 
-			for(auto toFile = toBeginningOf(myFiles); toFile < (myFiles + myNumberOfFiles); ++toFile) {
-				Memory::release(toFile->toBeginning);
+			for(Number i = 0; i < myNumberOfFiles; ++i) {
+				if(myFileOwned[i] && nullptr != myFiles[i].toBeginning) {
+					Memory::release(const_cast<Byte *>(myFiles[i].toBeginning));
+					myFiles[i] = Range<Byte const>{};
+					myFileOwned[i] = false;
+				}
 			}
 
 		}
