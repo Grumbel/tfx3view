@@ -21,29 +21,18 @@
 #		error TODO
 #	endif
 
-#elif defined COMPILED_BY_CLANG
-
-	// Whatever function is imported from the WinAPI (or passed to one of its functions) requires the standard calling
-	//	convention. Since the standard calling convention is different for each architecture, it is handled via macro.
-#	if defined COMPILED_FOR_X86
-#		define WINAPI_CALL __stdcall
-#	elif defined COMPILED_FOR_X86_64
-#		define WINAPI_CALL // the Windows x64 ABI supports only one calling convention
-#	else
-#		error TODO
-#	endif
-
+#elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
+#	define WINAPI_CALL
 #else
-#	error TODO
+#	error unsupported compiler
 #endif
 
+#if defined(COMPILED_FOR_WINDOWS)
 #pragma comment(lib, "User32.lib")
 extern "C" SignedInt4B WINAPI_CALL MessageBoxA(
-	void *					hWnd,
-	ASCIICharacter const *	lpText,
-	ASCIICharacter const *	lpCaption,
-	UnsignedInt4B			uType
-);
+	void * hWnd, ASCIICharacter const * lpText,
+	ASCIICharacter const * lpCaption, UnsignedInt4B uType);
+#endif
 
 
 WONT_RETURN terminate();
@@ -51,9 +40,9 @@ WONT_RETURN terminate();
 
 // Operators for placement new / delete.
 // Technically, they'd need to be included via <new>; defining them here breaks standard compliance:
-//		"The placement overloads of operator new and operator delete that employ an additional void * parameter are […] also
+//		"The placement overloads of operator new and operator delete that employ an additional void * parameter are [ï¿½] also
 //		 known as pointer placement. Their definitions by the Standard C++ library, which it is not permitted for a C++ program
-//		 to replace or override, […]"
+//		 to replace or override, [ï¿½]"
 //	(http://en.wikipedia.org/wiki/Placement_syntax#Default_placement).
 // We will break standard compliance here for two reasons:
 //		1) Including <new> could cause a huge load of 3rd-party headers being included (i.e. the STL if compiled by Visual
@@ -78,7 +67,7 @@ void operator delete [] (void *, void *) NOEXCEPT {
 }
 
 
-#if defined _DEBUG
+#if defined(_DEBUG) || defined(DEBUG)
 
 #	include "Text.hpp"
 
@@ -98,7 +87,7 @@ void operator delete [] (void *, void *) NOEXCEPT {
 		//		<filename> (<line number>): assertion violated:
 		//			<message>
 		//	because this will enable Visual C++ users to double-click the assertion text and immediately open the corresponding
-		//	source file. See MSBuild Team Blog — "MSBuild / Visual Studio aware error messages and message formats".
+		//	source file. See MSBuild Team Blogï¿½ï¿½ "MSBuild / Visual Studio aware error messages and message formats".
 		auto text = Text::format(range(toBeginningOf(textBuffer), toEndOf(textBuffer) - 1u),
 			"\n"
 			"%s (%u): assertion violated:\n"
@@ -106,7 +95,11 @@ void operator delete [] (void *, void *) NOEXCEPT {
 			toSourceFilesName, unsigned(sourceFilesLine), toMessage
 		);
 		(*text.toEnd) = '\0'; // must be zero-terminated for WinAPI
+		#if defined(COMPILED_FOR_WINDOWS)
 		OutputDebugStringA(textBuffer);
+#else
+		(void)textBuffer;
+#endif
 
 
 		// Show the message box.
@@ -120,6 +113,7 @@ void operator delete [] (void *, void *) NOEXCEPT {
 		);
 		(*text.toEnd) = '\0'; // must be zero-terminated for WinAPI
 
+		#if defined(COMPILED_FOR_WINDOWS)
 		switch(MessageBoxA(
 			nullptr,
 			textBuffer,
@@ -127,7 +121,7 @@ void operator delete [] (void *, void *) NOEXCEPT {
 			  0x00000002 // 'MB_ABORTRETRYIGNORE'
 			| 0x00000010 // 'MB_ICONERROR'
 			| 0x00010000 // 'MB_SETFOREGROUND'
-			| 0x00002000 // 'MB_TASKMODAL' — deactivate all other windows on the thread
+			| 0x00002000 // 'MB_TASKMODAL'ï¿½ï¿½ deactivate all other windows on the thread
 		)) {
 
 			case 3: // 'IDABORT'
@@ -144,6 +138,12 @@ void operator delete [] (void *, void *) NOEXCEPT {
 				//	and in this case the best option is to break into the debugger (and NOT abort like MFC's 'ASSERT()' does!).
 				return false;
 		}
+	}
+
+#else
+		errors << textBuffer;
+		return false;
+#endif // COMPILED_FOR_WINDOWS
 	}
 
 #endif // defined _DEBUG
@@ -170,14 +170,14 @@ void operator delete [] (void *, void *) NOEXCEPT {
 		date[ 9],
 		date[10],
 		'-',
-		// Literals are evaluated statically only for the first indirection — i.e., the comparison must take place right here.
+		// Literals are evaluated statically only for the first indirectionï¿½ï¿½ i.e., the comparison must take place right here.
 		//	The first character of month is '0' for October, November, and December.
 		(date[0] == 'O' || date[0] == 'N' || date[0] == 'D') ? '1' : '0',
 		//	The second character is
 		//		'1' for January (don't confuse with June or Juli) or November;
 		//		'2' for February or December;
 		//		'3' for March (don't confuse with May);
-		//		…
+		//		ï¿½
 		((date[0] == 'J' && date[1] == 'a') || date[0] == 'N')	? '1' :
 		(date[0] == 'F' || date[0] == 'D')						? '2' :
 		(date[0] == 'M' && date[1] == 'a' && date[2] == 'r')	? '3' :
@@ -218,7 +218,7 @@ void operator delete [] (void *, void *) NOEXCEPT {
 		//		'1' for January (don't confuse with June or Juli) or November;
 		//		'2' for February or December;
 		//		'3' for March (don't confuse with May);
-		//		…
+		//		ï¿½
 		((__DATE__[0] == 'J' && __DATE__[1] == 'a') || __DATE__[0] == 'N')	? '1' :
 		(__DATE__[0] == 'F' || __DATE__[0] == 'D')							? '2' :
 		(__DATE__[0] == 'M' && __DATE__[1] == 'a' && __DATE__[2] == 'r')	? '3' :
@@ -362,17 +362,17 @@ float minimumOf(
 ) {
 #	if defined COMPILED_BY_VISUAL_CPP
 		// Branchless minimum:
-		// • Copy both values to XMM registers using '_mm_set_ss()'.
-		// • Compute the minimum using '_mm_min_ss()'.
-		// • Extract the result using '_mm_cvtss_f32()'.
+		// ï¿½ï¿½Copy both values to XMM registers using '_mm_set_ss()'.
+		// ï¿½ï¿½Compute the minimum using '_mm_min_ss()'.
+		// ï¿½ï¿½Extract the result using '_mm_cvtss_f32()'.
 		return _mm_cvtss_f32(_mm_min_ss(_mm_set_ss(a), _mm_set_ss(b)));
-#	elif defined COMPILED_BY_CLANG
+#	elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 		// Branchless maximum:
-		//	• Copy each value to a float vector. Since Intel is little endian, the scalar maximum will operate on the fourth
+		//	ï¿½ï¿½Copy each value to a float vector. Since Intel is little endian, the scalar maximum will operate on the fourth
 		//	  (the low) value, not on the first. Initialize the remaining scalar to zero, which will be faster than swizzling
 		//	  and is also a known dependency breaking operation.
-		//	• Compute the maximum using the MINSS instruction.
-		//	• Return the scalar component containg the final result.
+		//ï¿½	ï¿½ï¿½Compute the maximum using the MINSS instruction.
+		//	ï¿½ï¿½Return the scalar component containg the final result.
 		// TODO: Really correct?
 		__m128 const va = { 0.0f, 0.0f, 0.0f, a };
 		__m128 const vb = { 0.0f, 0.0f, 0.0f, b };
@@ -387,17 +387,17 @@ double minimumOf(
 ) {
 #	if defined COMPILED_BY_VISUAL_CPP
 		// Branchless minimum:
-		// • Copy both values to XMM registers using '_mm_set_sd()'.
-		// • Compute the minimum using '_mm_min_sd()'.
-		// • Extract the result using '_mm_cvtsd_f64()'.
+		// ï¿½ï¿½Copy both values to XMM registers using '_mm_set_sd()'.
+		// ï¿½ï¿½Compute the minimum using '_mm_min_sd()'.
+		// ï¿½ï¿½Extract the result using '_mm_cvtsd_f64()'.
 		return _mm_cvtsd_f64(_mm_min_sd(_mm_set_sd(a), _mm_set_sd(b)));
-#	elif defined COMPILED_BY_CLANG
+#	elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 		// Branchless maximum:
-		//	• Copy each value to a double vector. Since Intel is little endian, the scalar maximum will operate on the second
+		//	ï¿½ï¿½Copy each value to a double vector. Since Intel is little endian, the scalar maximum will operate on the second
 		//	  (the low) value, not on the first. Initialize the remaining scalar to zero, which will be faster than swizzling
 		//	  and is also a known dependency breaking operation.
-		//	• Compute the maximum using the MINSD instruction.
-		//	• Return the scalar component containg the final result.
+		//ï¿½	ï¿½ï¿½Compute the maximum using the MINSD instruction.
+		//	ï¿½ï¿½Return the scalar component containg the final result.
 		// TODO: Really correct?
 		__m128d const va = { 0.0, a };
 		__m128d const vb = { 0.0, b };
@@ -414,19 +414,19 @@ float maximumOf(
 ) {
 #	if defined COMPILED_BY_VISUAL_CPP
 		// Branchless maximum:
-		// • Copy both values to XMM registers using '_mm_set_ss()'.
-		// • Compute the maximum using '_mm_max_ss()'.
-		// • Extract the result using '_mm_cvtss_f32()'.
+		// ï¿½ï¿½Copy both values to XMM registers using '_mm_set_ss()'.
+		// ï¿½ï¿½Compute the maximum using '_mm_max_ss()'.
+		// ï¿½ï¿½Extract the result using '_mm_cvtss_f32()'.
 		// In Benchmarks, this branchless version performs 30 % worse than the traditional approach. The overall performance of
 		//	the terrain renderer, however, is 1 % better (probably du to code locality).
 		return _mm_cvtss_f32(_mm_max_ss(_mm_set_ss(a), _mm_set_ss(b)));
-#	elif defined COMPILED_BY_CLANG
+#	elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 		// Branchless maximum:
-		//	• Copy each value to a float vector. Since Intel is little endian, the scalar maximum will operate on the fourth
+		//	ï¿½ï¿½Copy each value to a float vector. Since Intel is little endian, the scalar maximum will operate on the fourth
 		//	  (the low) value, not on the first. Initialize the remaining scalar to zero, which will be faster than swizzling
 		//	  and is also a known dependency breaking operation.
-		//	• Compute the maximum using the MAXSS instruction.
-		//	• Return the scalar component containg the final result.
+		//ï¿½	ï¿½ï¿½Compute the maximum using the MAXSS instruction.
+		//	ï¿½ï¿½Return the scalar component containg the final result.
 		// TODO: Really correct?
 		__m128 const va = { 0.0f, 0.0f, 0.0f, a };
 		__m128 const vb = { 0.0f, 0.0f, 0.0f, b };
@@ -441,19 +441,19 @@ double maximumOf(
 ) {
 #	if defined COMPILED_BY_VISUAL_CPP
 		// Branchless maximum:
-		//	• Copy both values to XMM registers using '_mm_set_sd()'.
-		//	• Compute the maximum using '_mm_max_sd()'.
-		//	• Extract the result using '_mm_cvtsd_f64()'.
+		//	ï¿½ï¿½Copy both values to XMM registers using '_mm_set_sd()'.
+		//	ï¿½ï¿½Compute the maximum using '_mm_max_sd()'.
+		//	ï¿½ï¿½Extract the result using '_mm_cvtsd_f64()'.
 		// In Benchmarks, this branchless version performs 30 % worse than the traditional approach. The overall performance of
 		//	the terrain renderer, however, is 1 % better (probably du to code locality).
 		return _mm_cvtsd_f64(_mm_max_sd(_mm_set_sd(a), _mm_set_sd(b)));
-#	elif defined COMPILED_BY_CLANG
+#	elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 		// Branchless maximum:
-		//	• Copy each value to a double vector. Since Intel is little endian, the scalar maximum will operate on the second
+		//	ï¿½ï¿½Copy each value to a double vector. Since Intel is little endian, the scalar maximum will operate on the second
 		//	  (the low) value, not on the first. Initialize the remaining scalar to zero, which will be faster than swizzling
 		//	  and is also a known dependency breaking operation.
-		//	• Compute the maximum using the MAXSD instruction.
-		//	• Return the scalar component containg the final result.
+		//ï¿½	ï¿½ï¿½Compute the maximum using the MAXSD instruction.
+		//	ï¿½ï¿½Return the scalar component containg the final result.
 		// TODO: Really correct?
 		__m128d const va = { 0.0, a };
 		__m128d const vb = { 0.0, b };
@@ -496,11 +496,11 @@ SignedInt4B rounded(
 ) {
 #	if defined COMPILED_BY_VISUAL_CPP
 		// High-performance rounding:
-		// • Copy the value to an XMM register using '_mm_set_ss()'.
-		// • Perform the conversion using '_mm_cvt_ss2si()'.
+		// ï¿½ï¿½Copy the value to an XMM register using '_mm_set_ss()'.
+		// ï¿½ï¿½Perform the conversion using '_mm_cvt_ss2si()'.
 		// In case of an over- or underrun, the signed integer maximum or minimum is returned.
 		return _mm_cvt_ss2si(_mm_set_ss(value));
-#	elif defined COMPILED_BY_CLANG
+#	elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 		// TODO: Is this correct?
 		__m128 const v = { 0.0f, 0.0f, 0.0f, value };
 		return __builtin_ia32_cvtss2si(v);
@@ -516,11 +516,11 @@ SignedInt4B truncated(
 ) {
 #	if defined COMPILED_BY_VISUAL_CPP
 		// High-performance truncation:
-		// • Copy the value to an XMM register using '_mm_set_ss()'.
-		// • Perform the conversion using '_mm_cvtt_ss2si()'.
+		// ï¿½ï¿½Copy the value to an XMM register using '_mm_set_ss()'.
+		// ï¿½ï¿½Perform the conversion using '_mm_cvtt_ss2si()'.
 		// In case of an over- or underrun, the signed integer maximum or minimum is returned.
 		return _mm_cvtt_ss2si(_mm_set_ss(value));
-#	elif defined COMPILED_BY_CLANG
+#	elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 		// TODO: '__builtin_ia32_cvttss2si()' does not seem to be supported :(
 		return SignedInt4B(value);
 #	else
@@ -539,7 +539,7 @@ UnsignedInt2B bigEndian(
 ) {
 #	if defined COMPILED_BY_VISUAL_CPP
 		return _byteswap_ushort(value);
-#	elif defined COMPILED_BY_CLANG
+#	elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 		// Clang does not provide '__builtin_bswap16()' for consistency with GCC. The following instructions should generate a
 		//	single swap operation on x86, though:
 		return (value >> 8u) | (value << 8u);
@@ -552,7 +552,7 @@ UnsignedInt4B bigEndian(
 ) {
 #	if defined COMPILED_BY_VISUAL_CPP
 		return _byteswap_ulong(value);
-#	elif defined COMPILED_BY_CLANG
+#	elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 		return __builtin_bswap32(value);
 #	else
 #		error TODO
@@ -563,7 +563,7 @@ UnsignedInt8B bigEndian(
 ) {
 #	if defined COMPILED_BY_VISUAL_CPP
 		return _byteswap_uint64(value);
-#	elif defined COMPILED_BY_CLANG
+#	elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 		return __builtin_bswap64(value);
 #	else
 #		error TODO
@@ -585,7 +585,7 @@ NonCopyAssignable::NonCopyAssignable() {
 #	else
 #		error TODO
 #	endif
-#elif defined COMPILED_BY_CLANG
+#elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 	// No custom CRT written yet.
 #else
 #	error TODO

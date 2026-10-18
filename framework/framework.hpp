@@ -1,55 +1,67 @@
-#if defined __clang__ // Clang?
+#if defined(__clang__) || defined(__GNUC__) // Clang or GCC?
 
 #	pragma once
-#	define COMPILED_BY_CLANG
+#	if defined(__clang__)
+#		define COMPILED_BY_CLANG
+#	else
+#		define COMPILED_BY_GCC
+#	endif
+
 	// Architecture:
-#	if !defined COMPILED_FOR_X86_64 && !defined COMPILED_FOR_X86
-#		error #define either 'COMPILED_FOR_X86_64' or 'COMPILED_FOR_X86' via project options
+#	if defined(__x86_64__) || defined(__amd64__)
+#		ifndef COMPILED_FOR_X86_64
+#			define COMPILED_FOR_X86_64
+#		endif
+#	elif defined(__i386__)
+#		ifndef COMPILED_FOR_X86
+#			define COMPILED_FOR_X86
+#		endif
+#	elif !defined(COMPILED_FOR_X86_64) && !defined(COMPILED_FOR_X86)
+#		error define COMPILED_FOR_X86_64 or COMPILED_FOR_X86
 #	endif
+
 	// Linkage:
-#	if !defined COMPILED_TO_EXECUTABLE && !defined COMPILED_TO_DYNAMIC_LIBRARY
-#		error #define either 'COMPILED_TO_EXECUTABLE' or 'COMPILED_TO_DYNAMIC_LIBRARY' via project options
+#	ifndef COMPILED_TO_DYNAMIC_LIBRARY
+#		define COMPILED_TO_EXECUTABLE
 #	endif
+
 	// Operating System:
-#	if !defined COMPILED_FOR_WINDOWS
-#		error #define 'COMPILED_FOR_WINDOWS' via project options
+#	if defined(_WIN32)
+#		ifndef COMPILED_FOR_WINDOWS
+#			define COMPILED_FOR_WINDOWS
+#		endif
+#	elif defined(__linux__)
+#		ifndef COMPILED_FOR_LINUX
+#			define COMPILED_FOR_LINUX
+#		endif
+#	elif !defined(COMPILED_FOR_WINDOWS) && !defined(COMPILED_FOR_LINUX)
+#		error define COMPILED_FOR_WINDOWS or COMPILED_FOR_LINUX
 #	endif
 
 #	define NOEXCEPT noexcept
-#	define ALIGNAS(alignmentInBytes) __declspec(align(alignmentInBytes))
-
-	// Breaks to the debugger (or crashes the program if none is attached). Used for debugging and to signal fatal errors.
+#	define ALIGNAS(alignmentInBytes) __attribute__((aligned(alignmentInBytes)))
 #	define INVOKE_DEBUGGER __builtin_trap
-
-	// The 'UNREACHABLE' macro tells the compiler that a specific branch cannot be reached. It is stronger than an assertion: it
-	//	also applies to debug builds.
-#	if defined _DEBUG
+#	if defined(_DEBUG) || defined(DEBUG)
 #		define UNREACHABLE (__builtin_trap(), __builtin_unreachable())
 #	else
 #		define UNREACHABLE __builtin_unreachable()
 #	endif
-
-	// The 'ABSTRACT_BASE' macro tells the compiler a class will never be instantiated but instead serves as a pure interface.
-	// For Clang, no such optimization is known.
 #	define ABSTRACT_BASE
+#	define INLINE_CODE __attribute__((always_inline)) inline
+#	define WONT_RETURN void __attribute__((noreturn))
 
-	// In contrast to C++’ 'inline' keyword, which controls linkage, 'INLINE_CODE' asks a compiler's code generation to inline
-	//	the resulting assembly.
-#	define INLINE_CODE __attribute__((always_inline))
-
-	// Avoids useless warnings and improves code generation.
-#	define WONT_RETURN void  __attribute__((noreturn))
-
-	// Define compiler-independent character types:
 	typedef char ASCIICharacter;
-
 	typedef char UTF8Unit;
 #	define UTF8(literal) u8##literal
 
+#	if defined(COMPILED_FOR_WINDOWS)
 	typedef wchar_t UTF16Unit;
-#	define UTF16(literal) L##literal
+#		define UTF16(literal) L##literal
+#	else
+	typedef char16_t UTF16Unit;
+#		define UTF16(literal) u##literal
+#	endif
 
-	// Define compiler-independent data types:
 	typedef unsigned char		UnsignedInt1B;
 	typedef signed char			  SignedInt1B;
 	typedef unsigned short		UnsignedInt2B;
@@ -91,28 +103,28 @@
 #	endif
 
 #	if 1700 > _MSC_VER
-		// Disable …
-		// • "warning C4355: 'this' : used in base member initializer list" — annoying and useless if you use RAII extensively.
-		// • "warning C4373: virtual function overrides 'foo', previous versions of the compiler did not override when
-		//	  parameters only differed by const/volatile qualifiers" — this is standard-compliant; no reason to warn.
-		// • "warning C4480: nonstandard extension used: specifying underlying type for enum 'xxx'" — has been approved for
+		// Disableï¿½ï¿½
+		// ï¿½ï¿½"warning C4355: 'this' : used in base member initializer list"ï¿½ï¿½ annoying and useless if you use RAII extensively.
+		// ï¿½ï¿½"warning C4373: virtual function overrides 'foo', previous versions of the compiler did not override when
+		//	  parameters only differed by const/volatile qualifiers"ï¿½ï¿½ this is standard-compliant; no reason to warn.
+		// ï¿½ï¿½"warning C4480: nonstandard extension used: specifying underlying type for enum 'xxx'"ï¿½ï¿½ has been approved for
 		//	  C++'11.
-		// • "warning C4481: nonstandard extension used: override specifier 'override'" — 'override' is part of C++'11.
-		// • "warning C4482: nonstandard extension used: enum 'Foo' used in qualified name" — legal in C++'11.
+		// ï¿½ï¿½"warning C4481: nonstandard extension used: override specifier 'override'"ï¿½ï¿½ 'override' is part of C++'11.
+		// ï¿½ï¿½"warning C4482: nonstandard extension used: enum 'Foo' used in qualified name"ï¿½ï¿½ legal in C++'11.
 #		pragma warning(disable: 4355 4373 4480 4481 4482)
 #	endif
 
-	// Disable …
-	// • "warning C4127: conditional expression is constant" — annoying with static ifs generated by generic programming.
-	// • "warning C4200: nonstandard extension used : zero-sized array in struct/union" — this has been approved for C++'11.
-	// • "warning C4351: new behavior: elements of array will be default initialized" — this is standard-compliant behaviour;
+	// Disableï¿½ï¿½
+	// ï¿½ï¿½"warning C4127: conditional expression is constant"ï¿½ï¿½ annoying with static ifs generated by generic programming.
+	// ï¿½ï¿½"warning C4200: nonstandard extension used : zero-sized array in struct/union"ï¿½ï¿½ this has been approved for C++'11.
+	// ï¿½ï¿½"warning C4351: new behavior: elements of array will be default initialized"ï¿½ï¿½ this is standard-compliant behaviour;
 	//	  nothing to warn about.
-	// • "warning C4610: struct 'foo' can never be instantiated - user defined constructor required" — this is just plain wrong;
+	// ï¿½ï¿½"warning C4610: struct 'foo' can never be instantiated - user defined constructor required"ï¿½ï¿½ this is just plain wrong;
 	//	  many structures with 'const' attributes will cause this although they can be instantiated via initializer clause.
-	// • "warning C4709: comma operator within array index expression" — many false positives due to a bug in Visual C++; see
-	//	  Microsoft Connect — "C++ - C4709 when not even using comma inside the array index expression (/W4)".
-	// • "warning C4815: zero-sized array in stack object will have no elements (unless the object is an aggregate that has been
-	//	  aggregate initialized)" — with zero-sized arrays, you'll have to check the size anyway!
+	// ï¿½ï¿½"warning C4709: comma operator within array index expression"ï¿½ï¿½ many false positives due to a bug in Visual C++; see
+	//	  Microsoft Connectï¿½ï¿½ "C++ - C4709 when not even using comma inside the array index expression (/W4)".
+	// ï¿½ï¿½"warning C4815: zero-sized array in stack object will have no elements (unless the object is an aggregate that has been
+	//	  aggregate initialized)"ï¿½ï¿½ with zero-sized arrays, you'll have to check the size anyway!
 #	pragma warning(disable: 4127 4200 4351 4610 4709 4815)
 
 	// Emulate missing C++'11 features with compiler-specific keywords.
@@ -134,7 +146,7 @@
 	// This allows improved optimization on virtual function tables.
 #	define ABSTRACT_BASE __declspec(novtable)
 
-	// In contrast to C++’ 'inline' keyword, which controls linkage, 'INLINE_CODE' asks a compiler's code generation to inline
+	// In contrast to C++ï¿½ 'inline' keyword, which controls linkage, 'INLINE_CODE' asks a compiler's code generation to inline
 	//	the resulting assembly.
 #	define INLINE_CODE __forceinline
 
@@ -162,7 +174,7 @@
 	typedef SignedInt4B		   SignedInt;
 
 #else
-#	error unknown compiler (this code requires Visual C++ >=2010, or Clang)
+#	error unknown compiler (requires MSVC >=2010, Clang, or GCC)
 #endif
 
 
@@ -192,13 +204,10 @@
 
 #	if defined COMPILED_BY_VISUAL_CPP
 #		define assert(text, expression) __assume(expression)
-#	elif defined COMPILED_BY_CLANG
-		// Clang does have '__builtin_expect()', but it's not a static hint — it's a run-time evaluation that is meant to be
-		//	injected directly into 'if' clauses.
-		// Instead, '__builtin_unreachable()' is be used. TODO: Check if this has any effect!
-#		define assert(text, expression) { if(!(expression)) { __builtin_unreachable(); } }
+#	elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
+#		define assert(text, expression) do { if(!(expression)) { __builtin_unreachable(); } } while(0)
 #	else
-#		error TODO
+#		error unknown compiler for assert
 #	endif
 
 #endif
@@ -208,16 +217,16 @@
 // Define the character type which is native to the operating system. 'N()' defines the according encoding prefix for character
 //	and string literals.
 #if defined COMPILED_FOR_WINDOWS
-	// Windows’ native character encoding is UTF-16. See MSDN — "Unicode":
-	//		"[…] functions use UTF-16 (wide character) encoding, which is the most common encoding of Unicode and the one used
+	// Windowsï¿½ native character encoding is UTF-16. See MSDNï¿½ï¿½ "Unicode":
+	//		"[ï¿½] functions use UTF-16 (wide character) encoding, which is the most common encoding of Unicode and the one used
 	//		 for native Unicode encoding on Windows operating systems."
 	typedef UTF16Unit NativeCodeUnit;
 #	define N(literal) UTF16(literal)
-#elif defined COMPILED_FOR_UNIX
-	typedef UTF8Unit NativeCodeUnit;
-#	define N(literal) UTF8(literal)
+#elif defined(COMPILED_FOR_LINUX) || defined(COMPILED_FOR_UNIX)
+	typedef char NativeCodeUnit;
+#	define N(literal) literal
 #else
-#	error TODO
+#	error define COMPILED_FOR_WINDOWS or COMPILED_FOR_LINUX
 #endif
 
 
@@ -238,9 +247,9 @@ typedef UnsignedAddress Size;
 
 // Operators for placement new / delete.
 // Technically, they'd need to be included via <new>; defining them here breaks standard compliance:
-//		"The placement overloads of operator new and operator delete that employ an additional void * parameter are […] also
+//		"The placement overloads of operator new and operator delete that employ an additional void * parameter are [ï¿½] also
 //		 known as pointer placement. Their definitions by the Standard C++ library, which it is not permitted for a C++ program
-//		 to replace or override, […]"
+//		 to replace or override, [ï¿½]"
 //	(http://en.wikipedia.org/wiki/Placement_syntax#Default_placement).
 // We will break standard compliance here for two reasons:
 //		1) Including <new> could cause a huge load of 3rd-party headers being included (i.e. the STL if compiled by Visual
@@ -256,7 +265,7 @@ void operator delete [](void *, void *) NOEXCEPT;
 // Unfortunately, even very type operations (e.g. removing cv qualifiers or finding out whether a type is POD) require a
 //	considerable amount of templates. Most of it is encapsulated in this namespace.
 // TODO: Can '__restrict' be removed entirely? I highly discourage its use in Visual C++ as it has no effect whatsoever, and
-//	Clang's aliasing analysis should be pretty good …
+//	Clang's aliasing analysis should be pretty goodï¿½ï¿½
 namespace TypeTraitInternals {
 
 	template <typename A, typename B> struct Equal				{ static bool const result = false; };
@@ -299,7 +308,7 @@ namespace TypeTraitInternals {
 		// The type without 'const', 'volatile' or '__restrict' qualifiers.
 		typedef typename TypeTraitInternals::UnCVR<Type>::Result NonCVRQualified;
 
-		// Refer to § 3.9.1, Clause 2:
+		// Refer to ï¿½ 3.9.1, Clause 2:
 		//		"There are five standard signed integer types: signed char, short int, int, long int, and long long int."
 		// Clause 3:
 		//		"For each of the standard signed integer types, there exists a corresponding (but different) standard un-signed
@@ -318,7 +327,7 @@ namespace TypeTraitInternals {
 			|| TypeTraitInternals::Equal<NonCVRQualified, long long int>::result
 			|| TypeTraitInternals::Equal<NonCVRQualified, unsigned long long int>::result;
 
-		// Refer to § 3.9.1, Clause 7:
+		// Refer to ï¿½ï¿½3.9.1, Clause 7:
 		//		"Types bool, char, char16_t, char32_t, wchar_t, and the signed and unsigned integer types are collectively
 		//		 called integral types."
 		static bool const isIntegral
@@ -329,28 +338,28 @@ namespace TypeTraitInternals {
 			|| TypeTraitInternals::Equal<NonCVRQualified, wchar_t>::result
 			|| isStandardInteger;
 
-		// Refer to § 3.9.1, Clause 8:
+		// Refer to ï¿½ 3.9.1, Clause 8:
 		//		"There are three floating point types: float, double, and long double."
 		static bool const isFloatingPoint
 			 = TypeTraitInternals::Equal<NonCVRQualified, float>::result
 			|| TypeTraitInternals::Equal<NonCVRQualified, double>::result
 			|| TypeTraitInternals::Equal<NonCVRQualified, long double>::result;
 
-		// Refer to § 3.9.1, Clause 8:
+		// Refer to ï¿½ 3.9.1, Clause 8:
 		//		"Integral and floating types are collectively called arithmetic types."
 		static bool const isArithmetic = isIntegral || isFloatingPoint;
 
-		// Microsoft-specific: "Returns true if the type is a native enum." (MSDN — "Compiler Support for Type Traits")
+		// Microsoft-specific: "Returns true if the type is a native enum." (MSDNï¿½ï¿½ "Compiler Support for Type Traits")
 		static bool const isEnumeration = __is_enum(Type);
 
 		static bool const isPointer = IsNonCVRPointerType<NonCVRQualified>::result;
 
 		static bool const isPointerToMember = IsPointerToMember<Type>::result;
 
-		// Microsoft-specific: "Returns true if the type is a native class or struct." (MSDN — "Compiler Support for Type Traits")
+		// Microsoft-specific: "Returns true if the type is a native class or struct." (MSDNï¿½ï¿½ "Compiler Support for Type Traits")
 		static bool const isPODClass = __is_pod(Type);
 
-		// Refer to § 3.9, Clause 9:
+		// Refer to ï¿½ 3.9, Clause 9:
 		//		"Arithmetic types (3.9.1), enumeration types, pointer types, pointer to member types (3.9.2), std::nullptr_t,
 		//		 and cv-qualified versions of these types (3.9.3) are collectively called scalar types."
 		static bool const isScalar
@@ -360,14 +369,14 @@ namespace TypeTraitInternals {
 			|| isPointerToMember
 			|| Equal<NonCVRQualified, decltype(nullptr)>::result;
 
-		// Refer to § 9, Clause 6:
+		// Refer to ï¿½ 9, Clause 6:
 		//		"A trivially copyable class is a class that:
 		static bool const isTriviallyCopyableClass
-			 = __has_trivial_copy(Type)			// — has no non-trivial copy constructors (12.8),
-// TODO											// — has no non-trivial move constructors (12.8),
-			&& __has_trivial_assign(Type)		// — has no non-trivial copy assignment operators (13.5.3, 12.8),
-// TODO											// — has no non-trivial move assignment operators (13.5.3, 12.8), and
-			&& __has_trivial_destructor(Type);	// — has a trivial destructor (12.4)."
+			 = __has_trivial_copy(Type)			// ï¿½ has no non-trivial copy constructors (12.8),
+// TODO											// ï¿½ has no non-trivial move constructors (12.8),
+			&& __has_trivial_assign(Type)		// ï¿½ has no non-trivial copy assignment operators (13.5.3, 12.8),
+// TODO											// ï¿½ has no non-trivial move assignment operators (13.5.3, 12.8), and
+			&& __has_trivial_destructor(Type);	// ï¿½ has a trivial destructor (12.4)."
 
 	};
 
@@ -388,14 +397,14 @@ template <
 		>::Result
 	> NonCVRQualifiedElementFundamentals;
 
-	// Refer to § 3.9, Clause 9:
+	// Refer to ï¿½ 3.9, Clause 9:
 	//		"Scalar types, POD classes, arrays of such types and cv-qualified versions of these types (3.9.3) are collectively
 	//		 called POD types."
 	static bool const isPOD
 		 = NonCVRQualifiedElementFundamentals::isScalar
 		|| NonCVRQualifiedElementFundamentals::isPODClass;
 
-	// Refer to § 3.9, Clause 9:
+	// Refer to ï¿½ 3.9, Clause 9:
 	//		"Scalar types, trivially copyable class types, arrays of such types, and cv-qualified versions of these types
 	//		 (3.9.3) are collectively called trivially copyable types."
 	static bool const isTriviallyCopyable
@@ -750,8 +759,8 @@ private:
 
 // An exception.
 // Use "Exception::raise()" to throw an exception. All exception information is instantly written to 'errors'. The exception
-//	itself does not contain any information on the error (if the program's behaviour should require error information — which is
-//	usually not the case — derive one class per error type).
+//	itself does not contain any information on the error (if the program's behaviour should require error informationï¿½ï¿½ which is
+//	usually not the caseï¿½ï¿½ derive one class per error type).
 struct Exception {
 
 	// Prints the given string to 'errors'; then throws 'Exception'.

@@ -53,3 +53,12 @@ No LICENSE / COPYING file was present in the imported SDK. Original author is Pj
 `tfx3view-{revCount}.{revision}-short-slug-{shortRevOfBase}.bundle`
 
 Base of this work line: `6cd49a2` (the Import SDK.zip commit).
+
+## Linux / SDL / GLES2 port
+
+- Platform macros: `COMPILED_FOR_LINUX`, `COMPILED_BY_GCC` / `COMPILED_BY_CLANG`
+- Windowing & input: SDL2 (`3View/main_sdl.cpp`)
+- Graphics: OpenGL ES 2.0 (`3View/ThreeView GLES2Rasterizer.*`)
+- POSIX I/O: `framework/posix/`
+- Build: `CMakeLists.txt`, `flake.nix`
+- Windows/D3D9 sources remain for the original VS solution; excluded from the Linux target.
