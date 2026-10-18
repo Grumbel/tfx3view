@@ -145,7 +145,6 @@ SignedInt main(int, char **) {
 		bool running = true;
 		bool fullscreen = false;
 		Keys keys;
-		int lastMx = 0, lastMy = 0;
 
 		RangeWithCapacity<libTFX::ADF::ShapeRasterizeJob, 16384> jobs;
 
@@ -221,7 +220,6 @@ SignedInt main(int, char **) {
 				case SDL_MOUSEBUTTONDOWN:
 					if (e.button.button == SDL_BUTTON_RIGHT) {
 						keys.rmb = true;
-						lastMx = e.button.x; lastMy = e.button.y;
 						SDL_SetRelativeMouseMode(SDL_TRUE);
 					}
 					break;

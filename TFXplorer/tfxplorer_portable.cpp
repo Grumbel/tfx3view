@@ -1,6 +1,9 @@
 #include "../framework/framework.hpp"
 #include "../framework/Math.hpp"
 #include "../libTFX/libTFX.hpp"
+#include "../libTFX/ADF Rasterizer.hpp"
+#include "../libTFX/ADF INI.hpp"
+#include "../framework/RangeWithCapacity.hpp"
 #include "../libTFX/ADF Shape.hpp"
 #include "TFXplorer.hpp"
 
@@ -9,7 +12,14 @@ namespace TFXplorer {
 #include "TFXplorer tileOffsetsFarToNear.hpp"
 
 libTFX::ADF::ShapeParameters parameters = {
-	true, true, true, true, true, true, true, false,
+	true,	// flag0076DrawTerrain
+	true,	// flag007B
+	true,	// flag007C
+	true,	// flag0087DrawPlanes
+	true,	// flag0093DrawDetailedTerrain
+	true,	// flag0094
+	true,	// isAGPAvailable
+	false,	// BUILD_TEXTURES
 	{ 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }
 };
 
