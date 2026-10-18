@@ -31,10 +31,13 @@ namespace {
 		float rotationY = 3.4f;
 		float distance = 200.0f;
 		float zoom = 1.75f;
+		float panX = 0.0f; // view-space translation (middle-mouse drag)
+		float panY = 0.0f;
 		bool running = true;
 		bool nightVision = false;
 		bool leftDown = false;
 		bool rightDown = false;
+		bool middleDown = false;
 		int lastMouseX = 0;
 		int lastMouseY = 0;
 		bool isInDebugMode = false;
@@ -86,11 +89,16 @@ namespace {
 				s.rightDown = true;
 				s.lastMouseX = e.button.x;
 				s.lastMouseY = e.button.y;
+			} else if (e.button.button == SDL_BUTTON_MIDDLE) {
+				s.middleDown = true;
+				s.lastMouseX = e.button.x;
+				s.lastMouseY = e.button.y;
 			}
 			break;
 		case SDL_MOUSEBUTTONUP:
 			if (e.button.button == SDL_BUTTON_LEFT) s.leftDown = false;
 			if (e.button.button == SDL_BUTTON_RIGHT) s.rightDown = false;
+			if (e.button.button == SDL_BUTTON_MIDDLE) s.middleDown = false;
 			break;
 		case SDL_MOUSEMOTION:
 			if (s.leftDown) {
@@ -102,6 +110,13 @@ namespace {
 				s.distance *= Math::raisedToPower(1.05f, (e.motion.y - s.lastMouseY) / 10.0f);
 				if (s.distance < 0.1f) s.distance = 0.1f;
 				if (s.distance > 1.0e6f) s.distance = 1.0e6f;
+				s.lastMouseX = e.motion.x;
+				s.lastMouseY = e.motion.y;
+			} else if (s.middleDown) {
+				// Pan in view space; scale with distance/zoom so drag tracks the model on screen.
+				float const scale = s.distance / (s.zoom * 256.0f);
+				s.panX += float(e.motion.x - s.lastMouseX) * scale;
+				s.panY -= float(e.motion.y - s.lastMouseY) * scale; // SDL Y down vs view Y
 				s.lastMouseX = e.motion.x;
 				s.lastMouseY = e.motion.y;
 			}
@@ -125,8 +140,8 @@ namespace {
 	Math::Similarity<float, 3> computeWorldToView(ViewerState const & s) {
 		auto result = Math::Similarities::rotationAboutYAxis(s.rotationY)
 					+ Math::Similarities::rotationAboutXAxis(s.rotationX);
-		result.columns[3].x = 0.0f;
-		result.columns[3].y = 0.0f;
+		result.columns[3].x = s.panX;
+		result.columns[3].y = s.panY;
 		result.columns[3].z = s.distance;
 		return result;
 	}
@@ -211,7 +226,7 @@ SignedInt main(int argc, char ** argv) {
 		state.parameters.BUILD_TEXTURES = false;
 
 		out << "logical radius: " << shape.logicalRadius() << "\n";
-		out << "controls: LMB rotate, RMB distance, wheel zoom, N night, F2 time, F5 screenshot, F12 debug, Q/Esc quit\n";
+		out << "controls: LMB rotate, MMB pan, RMB distance, wheel zoom, N night, F2 time, F5 screenshot, F12 debug, Q/Esc quit\n";
 
 		while (state.running) {
 			SDL_Event e;
