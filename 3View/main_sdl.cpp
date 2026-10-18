@@ -54,6 +54,9 @@ namespace {
 		size_t shapeIndex = 0;
 		bool shapeDirty = false; // request load of shapeNames[shapeIndex]
 		bool browserMode = false;
+		int shapeNavDir = +1; // +1 forward / -1 backward when skipping unloadable entries
+		bool fullscreen = false;
+		float lastShapeRadius = 8.f; // for F = refit distance
 	};
 
 	// Parse ss\ssinfo.fn: decimal count then quoted identifiers ("EFA1").
@@ -86,11 +89,12 @@ namespace {
 	UnsignedInt const shapeBatchStep = 10; // Page Up/Down and held-skip size
 
 	void selectShapeDelta(ViewerState & s, int delta) {
-		if (s.shapeNames.empty()) return;
+		if (s.shapeNames.empty() || delta == 0) return;
+		s.shapeNavDir = (delta > 0) ? +1 : -1;
 		size_t n = s.shapeNames.size();
 		if (delta > 0) {
 			s.shapeIndex = (s.shapeIndex + size_t(delta)) % n;
-		} else if (delta < 0) {
+		} else {
 			s.shapeIndex = (s.shapeIndex + n - (size_t(-delta) % n)) % n;
 		}
 		s.shapeDirty = true;
@@ -332,7 +336,7 @@ namespace {
 	}
 
 
-	void handleEvent(SDL_Event const & e, ViewerState & s, ThreeView::GLES2Rasterizer & rast, Gamepad & gp) {
+	void handleEvent(SDL_Event const & e, ViewerState & s, ThreeView::GLES2Rasterizer & rast, Gamepad & gp, SDL_Window * window) {
 		switch (e.type) {
 		case SDL_QUIT:
 			s.running = false;
@@ -351,6 +355,27 @@ namespace {
 				break;
 			case SDLK_F5:
 				rast.takeScreenshot();
+				break;
+			case SDLK_F11:
+				s.fullscreen = !s.fullscreen;
+				SDL_SetWindowFullscreen(window,
+					s.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+				rast.onWindowResized();
+				break;
+			case SDLK_RETURN:
+			case SDLK_KP_ENTER:
+				if (e.key.keysym.mod & KMOD_ALT) {
+					s.fullscreen = !s.fullscreen;
+					SDL_SetWindowFullscreen(window,
+						s.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+					rast.onWindowResized();
+				}
+				break;
+			case SDLK_f:
+				// Refit orbit distance to current shape (keeps zoom / FOV).
+				s.distance = float(maximumOf(8u, UnsignedInt(s.lastShapeRadius * 3.f + 0.5f)));
+				s.panX = 0.f;
+				s.panY = 0.f;
 				break;
 			case SDLK_F12:
 				s.isInDebugMode = true;
@@ -373,12 +398,14 @@ namespace {
 				break;
 			case SDLK_HOME:
 				if (!s.shapeNames.empty()) {
+					s.shapeNavDir = -1;
 					s.shapeIndex = 0;
 					s.shapeDirty = true;
 				}
 				break;
 			case SDLK_END:
 				if (!s.shapeNames.empty()) {
+					s.shapeNavDir = +1;
 					s.shapeIndex = s.shapeNames.size() - 1;
 					s.shapeDirty = true;
 				}
@@ -566,6 +593,7 @@ SignedInt main(int argc, char ** argv) {
 				state.panX = 0.0f;
 				state.panY = 0.0f;
 				state.parameterUsageFlags = shape->computeParameterUsage();
+				state.lastShapeRadius = float(shape->logicalRadius());
 				state.currentParameterSelection = 0;
 				while (Number(state.currentParameterSelection) < capacityOf(state.parameters.parameters)) {
 					if (0u != (state.parameterUsageFlags & (1u << state.currentParameterSelection))) {
@@ -592,6 +620,7 @@ SignedInt main(int argc, char ** argv) {
 				state.panX = 0.0f;
 				state.panY = 0.0f;
 				state.parameterUsageFlags = shape->computeParameterUsage();
+				state.lastShapeRadius = float(shape->logicalRadius());
 				state.currentParameterSelection = 0;
 				out << "loaded " << fsPath << " (" << shape->logicalRadius() << " radius)\n";
 				SDL_SetWindowTitle(window, (std::string("3View — ") + fsPath).c_str());
@@ -665,7 +694,7 @@ SignedInt main(int argc, char ** argv) {
 		ThreeView::GLES2Rasterizer rasterizer(files, window, 0, 0);
 
 		out << "controls: LMB rotate, MMB pan, RMB distance, wheel zoom,\n"
-		       "          [ ]/Left/Right shape, PgUp/PgDn x10, Home/End, N night, F2 time, F5 shot, Q quit\n";
+		       "          [ ] shape, PgUp/Dn x10, Home/End, F11/Alt+Enter fullscreen, F refit, N night, F2 ToD, F5 shot, Q quit\n";
 		out << "gamepad: L-stick rotate, R-stick pan, L2/R2 distance, LB/RB zoom,\n"
 		       "         D-pad L/R shape (hold to repeat), A ToD, B night, X shot, Y debug, Back pan-reset, Start quit\n";
 
@@ -682,34 +711,51 @@ SignedInt main(int argc, char ** argv) {
 
 			SDL_Event e;
 			while (SDL_PollEvent(&e)) {
-				handleEvent(e, state, rasterizer, gamepad);
+				handleEvent(e, state, rasterizer, gamepad, window);
 			}
 			applyGamepad(gamepad, state, rasterizer, dt);
 
 			if (state.shapeDirty && state.browserMode && !state.shapeNames.empty()) {
 				state.shapeDirty = false;
-				size_t start = state.shapeIndex;
+				int const dir = (state.shapeNavDir >= 0) ? +1 : -1;
+				size_t attempts = state.shapeNames.size();
 				bool ok = false;
-				for (size_t n = 0; n < state.shapeNames.size(); ++n) {
-					size_t i = (start + n) % state.shapeNames.size();
-					// tryLoadIndex is not in scope here - inline reload
-					std::string const path = shapePathFor(state.shapeNames[i]);
+				while (attempts-- > 0 && !state.shapeNames.empty()) {
+					if (state.shapeIndex >= state.shapeNames.size()) {
+						state.shapeIndex = 0;
+					}
+					std::string const path = shapePathFor(state.shapeNames[state.shapeIndex]);
 					try {
 						auto const data = files[Text::range(path.c_str())];
 						shape.reset(new libTFX::ADF::Shape(data, threeDFilesPerTimeOfDay, files, &out));
 						currentLabel = path;
-						state.shapeIndex = i;
-						// Keep zoom, FOV, distance, and orbit angles across model switches.
-						// Only clear pan so the new shape is centred in view.
+						// Keep zoom, FOV, distance, and orbit; only clear pan.
 						state.panX = 0.0f;
 						state.panY = 0.0f;
 						state.parameterUsageFlags = shape->computeParameterUsage();
+						state.lastShapeRadius = float(shape->logicalRadius());
 						out << "loaded " << path.c_str() << " (" << shape->logicalRadius() << " radius)\n";
 						SDL_SetWindowTitle(window, (std::string("3View — ") + path).c_str());
 						ok = true;
 						break;
 					} catch (...) {
-						out << "skip " << path.c_str() << "\n";
+						// Drop unloadable entries so we never get stuck on them again.
+						out << "skip (removed from catalog): " << path.c_str() << "\n";
+						state.shapeNames.erase(state.shapeNames.begin() + std::ptrdiff_t(state.shapeIndex));
+						if (state.shapeNames.empty()) break;
+						if (dir < 0) {
+							// Moving backward: after erase, previous item shifts into this index-1.
+							if (state.shapeIndex == 0) {
+								state.shapeIndex = state.shapeNames.size() - 1;
+							} else {
+								--state.shapeIndex;
+							}
+						} else {
+							// Moving forward: next item shifts down into this index.
+							if (state.shapeIndex >= state.shapeNames.size()) {
+								state.shapeIndex = 0;
+							}
+						}
 					}
 				}
 				if (!ok) {
@@ -783,7 +829,7 @@ SignedInt main(int argc, char ** argv) {
 					Math::Point<SignedInt, 2>{ 8, 8 },
 					libTFX::ADF::Rasterizer::TextAlignment::topLeft
 				);
-				char help[] = "[ ] shape  PgUp/Dn x10  Home/End | pad: hold D-pad L/R  A ToD  B nvg  Start quit";
+				char help[] = "[ ] shape  PgUp/Dn  F11 full  F fit | pad: D-pad L/R hold  A ToD  Start quit";
 				rasterizer.rasterizeUserMessage(
 					Text::range(help),
 					Math::Point<SignedInt, 2>{ 8, 20 },
