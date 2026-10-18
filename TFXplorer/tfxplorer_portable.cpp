@@ -1,6 +1,7 @@
 #include "../framework/framework.hpp"
 #include "../framework/Math.hpp"
 #include "../libTFX/libTFX.hpp"
+#include "../libTFX/ADF Shape.hpp"
 #include "TFXplorer.hpp"
 
 namespace TFXplorer {

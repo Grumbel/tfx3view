@@ -118,7 +118,7 @@ SignedInt main(int, char **) {
 			terrainSupershapes
 		);
 		out << "map " << terrain.widthInTiles() << " x " << terrain.heightInTiles()
-		    << " tiles, side " << terrain.tileSidelength() << "\n";
+		    << " tiles, side " << libTFX::truncatedToUnits(terrain.tileSidelength()) << " units\n";
 
 		out << "loading targets (lev\\norway.trg)...\n";
 		libTFX::EF2000::TargetList targets(
@@ -297,12 +297,21 @@ SignedInt main(int, char **) {
 					viewersPosition = viewersPosition + libTFX::vectorFromXYZInUnits(0.f, strafe, 0.f);
 				}
 
-				SignedInt const maxX = SignedInt(terrain.widthInTiles() * tileSidelength) - 1;
-				SignedInt const maxZ = SignedInt(terrain.heightInTiles() * tileSidelength) - 1;
-				if (viewersPosition.x < 0) viewersPosition.x = 0;
-				if (viewersPosition.z < 0) viewersPosition.z = 0;
-				if (viewersPosition.x > maxX) viewersPosition.x = maxX;
-				if (viewersPosition.z > maxZ) viewersPosition.z = maxZ;
+				SignedInt4B const side = libTFX::truncatedToUnits(tileSidelength);
+				SignedInt4B const maxXUnits = SignedInt4B(terrain.widthInTiles()) * side - 1;
+				SignedInt4B const maxZUnits = SignedInt4B(terrain.heightInTiles()) * side - 1;
+				if (viewersPosition.x.i21f11 < 0) {
+					viewersPosition.x = libTFX::coordinateInUnits(0);
+				}
+				if (viewersPosition.z.i21f11 < 0) {
+					viewersPosition.z = libTFX::coordinateInUnits(0);
+				}
+				if (libTFX::truncatedToUnits(libTFX::Length{ viewersPosition.x.i21f11 }) > maxXUnits) {
+					viewersPosition.x = libTFX::coordinateInUnits(maxXUnits);
+				}
+				if (libTFX::truncatedToUnits(libTFX::Length{ viewersPosition.z.i21f11 }) > maxZUnits) {
+					viewersPosition.z = libTFX::coordinateInUnits(maxZUnits);
+				}
 			}
 
 			if (!rasterizer.canRasterize()) {
