@@ -4,7 +4,7 @@
 
 See `git log -1`.
 
-## Build (verified)
+## Build (verified earlier)
 
 ```bash
 nix build -L .
@@ -16,44 +16,39 @@ nix build -L .
 DAT archives store **hashes**, not full path strings. Use:
 
 ```bash
-tfxdat list  did.dat
-tfxdat dump  did.dat -o dump/          # every entry → hash_XXXXXXXX.bin
-tfxdat extract did.dat -o out 3/efa.3  # known paths
+tfxdat list   did.dat
+tfxdat lookup did.dat --paths tools/ef2000-support.paths
+tfxdat lookup did.dat --paths tools/ef2000-shapes.paths
+tfxdat dump   did.dat -o dump/          # every entry → hash_XXXXXXXX.bin
+tfxdat extract did.dat -o . --paths tools/ef2000-support.paths
 tfxdat extract did.dat -o out --paths tools/ef2000-shapes.paths
+tfxdat extract did.dat -o out 3/efa1.3
 ```
 
-Then view:
+Then view (cwd = game PROGRAM folder with did.dat, or extracted support files):
 
 ```bash
-./result/bin/3view out/3/efa.3
+./result/bin/3view out/3/efa1.3
 ```
 
-(cwd should still allow FileSystem to find palettes / remaining game data.)
+Path dictionaries in `tools/`:
+- `ef2000-support.paths` — palettes + `3\init3d.txt`
+- `ef2000-shapes.paths` — aircraft / effect shapes (incl. efa1)
+- `taw-support.paths` — TAW/ADF red*.ini + *pal.col
 
-## Done this session
+## Done
 
-- **Version-aware .col palette paths** (match D3D9 `switchPalette`):
-  - TFX2/EF2000: `colours\pn_cd.col` / `d_cr1.col` / … by time-of-day; `p_ev.col` for NVG at night
-  - TFX3/TAW: `colours\*pal.col` / `nvgpal.col`
-  - Reload + clear texture cache when time-of-day or night-vision changes
-  - Stops probing TAW-only `1400pal.col` on EF2000 (was the greyscale + spam path)
-
-
-- **GLES2 textures**: `useTexture` / `useTexturePortion` / textured triangles & quads
-  - Palette-mapped `i8_256x192` (.tm) expanded to RGBA via current .col palette
-  - Reinterpreted path (shadows/clouds: 0–31 black alpha, 32–63 white alpha)
-  - True-colour AGP formats (RGB / BGRC) expanded to RGBA
-  - Texture cache keyed by (id, portion, reinterpreted); binds GL texture + UV shader
-  - `beginPureRasterization` takes optional `ThreeDFile const *` so slots resolve per time-of-day
-  - `main_sdl` passes `&threeDFilesPerTimeOfDay[state.timeOfDay]`
+- GLES2 textures (palette i8 + true-colour AGP, portion cache)
+- Version-aware .col palette paths (EF2000 vs TAW); reload + clear cache on ToD/NV change
+- Path dictionaries + `tfxdat lookup` for hash reverse via known names
 
 ## Next
 
-- Grow path lists / optional hash reverse from known name dictionaries
+- Grow path lists further (parse init3d globaltextures → extract .tm names automatically)
 - Projection parity (compare with D3D9 projection constants)
 - Font / text rasterization in GLES2
 - Screenshot implementation
-- Invalidate texture cache when palette / night-vision changes mid-session (currently palette is fixed at ctor)
+- Optional: `tfxdat extract-textures` that reads 3/init3d.txt [dir].tm + [globaltextures] and extracts those .tm files
 
 ## Error messages (009)
 

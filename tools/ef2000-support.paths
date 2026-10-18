@@ -1,0 +1,18 @@
+# EF2000 / Super EF2000 support files needed by 3view (palettes, 3D tables).
+# Extract next to did.dat working dir, e.g.:
+#   tfxdat extract did.dat -o . --paths tools/ef2000-support.paths
+
+# 3D material / texture table (TFX2 uses one file for all times of day)
+3\init3d.txt
+
+# Day / night colour palettes (TFX2 paths used by D3D9 switchPalette)
+colours\pn_cd.col
+colours\pt_cr.col
+colours\pt_cd.col
+colours\d_cr1.col
+colours\d_cr2.col
+colours\d_cr3.col
+colours\pt_crh.col
+colours\pn_rn.col
+colours\pn_cr.col
+colours\p_ev.col

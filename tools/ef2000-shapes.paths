@@ -1,6 +1,27 @@
 # Common EF2000 / Super EF2000 shape paths (game syntax).
-# Not exhaustive — add more as you discover them via list/directories or docs.
+# Not exhaustive — grow via tfxdat lookup / docs / shape bytecode comments.
+# Usage:
+#   tfxdat extract did.dat -o out --paths tools/ef2000-shapes.paths
+#   tfxdat lookup  did.dat --paths tools/ef2000-shapes.paths
+
+# Eurofighter family
 3\efa.3
+3\efa1.3
+3\new_efa.3
+3\new_efa1.3
+3\efa_egl.3
+3\efa_ian.3
+3\efa_scl.3
+3\efa_shad.3
+3\efa_hold.3
+3\efacpt.3
+3\efacpt_4.3
+3\efacpt_s.3
+3\efatast.3
+3\cptefa_h.3
+3\cpttest.3
+
+# Other aircraft
 3\tornado.3
 3\f16.3
 3\mig29.3
@@ -13,3 +34,20 @@
 3\c130.3
 3\tanker.3
 3\awacs.3
+3\a50.3
+3\awc_a50.3
+3\awc_f14.3
+
+# Ground / effects (from bytecode comments)
+3\barracks.3
+3\air_hq.3
+3\oilrig.3
+3\frigate2.3
+3\carr2.3
+3\explode.3
+3\explode2.3
+3\fx_bang.3
+3\fx_boom.3
+3\boom.3
+3\dust.3
+3\disk2.3

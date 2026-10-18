@@ -2,7 +2,8 @@
 //
 // Filenames are stored only as hashes in the archive. Named extraction requires
 // knowing the original path (e.g. "3\\efa.3"). "dump" writes every entry as
-// hash_XXXXXXXX.bin for offline inspection.
+// hash_XXXXXXXX.bin for offline inspection. "lookup" tests a path dictionary
+// against the archive (reverse lookup by trying known names).
 
 #include "../framework/framework.hpp"
 #include "../framework/Text.hpp"
@@ -30,8 +31,10 @@ namespace {
 	void usage() {
 		std::fprintf(stderr,
 			"Usage:\n"
-			"  tfxdat list  <archive.dat>\n"
-			"  tfxdat dump  <archive.dat> -o <outdir>\n"
+			"  tfxdat list   <archive.dat>\n"
+			"  tfxdat dump   <archive.dat> -o <outdir>\n"
+			"  tfxdat lookup <archive.dat> <path> [path...]\n"
+			"  tfxdat lookup <archive.dat> --paths <listfile>\n"
 			"  tfxdat extract <archive.dat> -o <outdir> <path> [path...]\n"
 			"  tfxdat extract <archive.dat> -o <outdir> --paths <listfile>\n"
 			"\n"
@@ -40,7 +43,13 @@ namespace {
 			"\n"
 			"list    — archive version, directory/extension tables, entry count\n"
 			"dump    — write every member as hash_XXXXXXXX.bin (names unknown)\n"
+			"lookup  — test which known paths exist (dictionary reverse lookup)\n"
 			"extract — pull known paths by hash lookup\n"
+			"\n"
+			"Path dictionaries under tools/:\n"
+			"  ef2000-support.paths  palettes + 3\\init3d.txt\n"
+			"  ef2000-shapes.paths   common aircraft / effect shapes\n"
+			"  taw-support.paths     TAW/ADF red*.ini + *pal.col\n"
 		);
 	}
 
@@ -191,7 +200,27 @@ namespace {
 		return fail ? 1 : 0;
 	}
 
-	std::vector<std::string> readPathList(char const * path) {
+	
+	// Test which dictionary paths resolve in the archive (hash reverse via known names).
+	int cmdLookup(char const * archive, std::vector<std::string> const & paths) {
+		libTFX::TAW::DATFile dat(archive);
+		Number ok = 0, fail = 0;
+		for (auto const & raw : paths) {
+			std::string game = toGamePath(raw.c_str());
+			try {
+				auto const data = dat[Text::range(game.c_str())];
+				out << "ok   " << game.c_str() << "  " << sizeOf(data) << " bytes\n";
+				++ok;
+			} catch (...) {
+				out << "miss " << game.c_str() << "\n";
+				++fail;
+			}
+		}
+		out << "found " << ok << ", missing " << fail << " / " << (ok + fail) << "\n";
+		return fail == 0 ? 0 : 1;
+	}
+
+std::vector<std::string> readPathList(char const * path) {
 		std::vector<std::string> r;
 		FILE * f = std::fopen(path, "r");
 		if (!f) {
@@ -238,6 +267,27 @@ int main(int argc, char ** argv) {
 				return 1;
 			}
 			return cmdDump(archive, outdir);
+		}
+		if (0 == std::strcmp(cmd, "lookup")) {
+			char const * listfile = nullptr;
+			std::vector<std::string> paths;
+			for (int i = 3; i < argc; ++i) {
+				if (0 == std::strcmp(argv[i], "--paths") && i + 1 < argc) {
+					listfile = argv[++i];
+				} else {
+					paths.push_back(argv[i]);
+				}
+			}
+			if (listfile) {
+				auto more = readPathList(listfile);
+				paths.insert(paths.end(), more.begin(), more.end());
+			}
+			if (paths.empty()) {
+				std::fprintf(stderr, "no paths given\n");
+				usage();
+				return 1;
+			}
+			return cmdLookup(archive, paths);
 		}
 		if (0 == std::strcmp(cmd, "extract")) {
 			char const * outdir = nullptr;

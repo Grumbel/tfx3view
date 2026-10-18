@@ -1,0 +1,23 @@
+# F-22 ADF / Total Air War support files for 3view.
+3\red0600.ini
+3\red0800.ini
+3\red1000.ini
+3\red1200.ini
+3\red1400.ini
+3\red1600.ini
+3\red1800.ini
+3\red2000.ini
+3\redmoon.ini
+3\rednomo.ini
+colours\0600pal.col
+colours\0800pal.col
+colours\1000pal.col
+colours\1200pal.col
+colours\1400pal.col
+colours\1600pal.col
+colours\1800pal.col
+colours\2000pal.col
+colours\moonpal.col
+colours\nomopal.col
+colours\nvgpal.col
+mp_col\1400pal.col
