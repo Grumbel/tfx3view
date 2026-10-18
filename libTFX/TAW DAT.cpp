@@ -1,7 +1,7 @@
 #include "libTFX.hpp"
 #include "FileSystem.hpp"
 
-#include "../framework/Windows.hpp"
+#include "../framework/platform.hpp"
 #include "../framework/Memory.hpp"
 #include "../framework/output streams.hpp" // 'out' and 'errors'
 
@@ -342,7 +342,7 @@ namespace libTFX {
 					}
 					if(Memory::equals(myDirectoryNames[currentValue], toBeginningOf(string), length * sizeof(ASCIICharacter))) {
 						// The correct index has been found. EF2000 and TAW add 0x30 (which corresponds to '0' in ASCII) to that
-						//	value — probably to make the value more suitable for hashing or for debugging. Although this implies
+						//	valueï¿½ï¿½ probably to make the value more suitable for hashing or for debugging. Although this implies
 						//	there might be no more than 225 directories possible, we will not exclude the case of overruns here.
 						return UnsignedInt1B(('0' + currentValue) & 0xFF);
 					}
@@ -384,8 +384,8 @@ namespace libTFX {
 			}
 
 			// The string must be converted to lower case characters. At the same time, the position of
-			//		• the file name; i.e. one behind the last backslash in the string
-			//		• the file extension; at the last dot in the string
+			//		ï¿½ï¿½the file name; i.e. one behind the last backslash in the string
+			//		ï¿½ï¿½the file extension; at the last dot in the string
 			//	can be extracted.
 			ASCIICharacter lowerCasePath[DAT::Path::maximalASCIILength];
 			auto toFilenamesBeginning	= toBeginningOf(lowerCasePath);

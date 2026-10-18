@@ -62,7 +62,7 @@ namespace libTFX {
 			}
 
 			// Determines whether the triangle of the given three points is visible to the viewer with backface culling enabled.
-			// 45 % of all triangles TFX3 draws are invisible. This test can be used to omit them quickly instead of sending
+			// 45ï¿½% of all triangles TFX3 draws are invisible. This test can be used to omit them quickly instead of sending
 			//	them to the rendering pipeline anyway, thereby saving data transfer costs, batching overhead and API calls.
 			INLINE_CODE // performance-critical
 			bool isVisible(
@@ -71,16 +71,16 @@ namespace libTFX {
 				Math::Point<float, 3u> const & c
 			) {
 				// Perform a visibility test with the triangle:
-				//	— Compute the triangle's normal. This is done via a cross product of its edges.
-				//	— Perform a dot product of the normal with the viewing direction. Since the coordinates are given in viewer
+				//	ï¿½ï¿½Compute the triangle's normal. This is done via a cross product of its edges.
+				//	ï¿½ï¿½Perform a dot product of the normal with the viewing direction. Since the coordinates are given in viewer
 				//		space, the viewer can always be found at 0, 0, 0 and the viewing direction is the negated position of an
 				//		arbitrary point on the triangle, e.g. a vertex.
-				//	— If the dot product has a negative result, then the triangle faces the viewer and is therefore visible.
+				//	ï¿½ï¿½If the dot product has a negative result, then the triangle faces the viewer and is therefore visible.
 				//		Else, the triangle is invisible.
 				// Consider:
-				//	— To avoid the cost of negating the position of a vertex, the sign of the dot product is flipped and the
+				//	ï¿½ï¿½To avoid the cost of negating the position of a vertex, the sign of the dot product is flipped and the
 				//		position is used directly.
-				//	— No need to normalize normals: All we want to know is whether the dot product is positive or
+				//	ï¿½ï¿½No need to normalize normals: All we want to know is whether the dot product is positive or
 				//		negative. The length of the vectors does not matter.
 				//
 				//		return 0.0f >= dotProductOf(crossProductOf(a - b, c - b), vectorFrom(b));
@@ -90,7 +90,7 @@ namespace libTFX {
 				//
 				//		return 0.0f >= tripleProductOf(a - b, c - b, b);
 				//
-				// The triple product, again, equals the determinant of a 3×3 matrix built up by the three vectors:
+				// The triple product, again, equals the determinant of a 3ï¿½3 matrix built up by the three vectors:
 				//
 				//										(a - b).x  (a - b).y  (a - b).z
 				//		tripleProductOf(a, c, b) = det(	(c - b).x  (c - b).y  (c - b).z )
@@ -188,7 +188,7 @@ namespace libTFX {
 		// Executes the given bytecode with the given parameters and sends the resulting geometries to the given rasterizer for
 		//	drawing. This function is responsible for almost every triangle visible on the screen.
 		template <
-			bool printDebugOutput	// whether debug output is printed — static evaluation with one copy per function gives
+			bool printDebugOutput	// whether debug output is printedï¿½ï¿½ static evaluation with one copy per function gives
 										//	almost five percent performance gain
 		> void executeBytecode(
 			Shape::Word const * const			toBytecodesBeginning,
@@ -244,7 +244,7 @@ namespace libTFX {
 
 			auto						instructionPointer = reinterpret_cast<Byte const *>(toBytecodesBeginning);
 
-			// The call stack — one instruction pointer and one transformation matrix per active routine.
+			// The call stackï¿½ï¿½ one instruction pointer and one transformation matrix per active routine.
 			Routine						callStack[maximalStackSize];
 			// Initialize the call stack to execute the first instruction without any transformation.
 			callStack[0].returnAddress		= nullptr;
@@ -342,7 +342,7 @@ namespace libTFX {
 							}
 							assert("invalid color palette index", 255u >= operand.colorPaletteIndex);
 
-							// Draw the triangle only if it faces the viewer. (20–30 % of triangles do not face the viewer, and
+							// Draw the triangle only if it faces the viewer. (20ï¿½30ï¿½% of triangles do not face the viewer, and
 							//	the rasterizer setup can be saved if they are culled right here.)
 							auto const & a = atByteOffset(transformedXYZs, operand.positionIndices[0]);
 							auto const & b = atByteOffset(transformedXYZs, operand.positionIndices[1]);
@@ -367,7 +367,7 @@ namespace libTFX {
 							}
 							assert("invalid color palette index", 255u >= operand.colorPaletteIndex);
 
-							// Draw the quad as two triangles, if it faces the viewer. (20–30 % of quads do not face the viewer,
+							// Draw the quad as two triangles, if it faces the viewer. (20ï¿½30ï¿½% of quads do not face the viewer,
 							//	and the renderer setup can be saved if they are culled right here.)
 							auto const & a = atByteOffset(transformedXYZs, operand.positionIndices[0]);
 							auto const & b = atByteOffset(transformedXYZs, operand.positionIndices[1]);
@@ -413,7 +413,7 @@ namespace libTFX {
 							}
 
 							// Any polygon has three or more vertices. Use them to test whether the polygon faces the viewer
-							//	(20–30 % of polygons don't, so the renderer setup can be saved in this case).
+							//	(20ï¿½30ï¿½% of polygons don't, so the renderer setup can be saved in this case).
 							auto const & a = atByteOffset(transformedXYZs, toPositionIndices[0u]);
 							auto const & b = atByteOffset(transformedXYZs, toPositionIndices[1u]);
 							auto const & c = atByteOffset(transformedXYZs, toPositionIndices[2u]);
@@ -423,7 +423,7 @@ namespace libTFX {
 								auto currentTrianglesIndex = operand.numberOfVertices - 3u;
 								do {
 									rasterizer.rasterizeFlatShadedTriangle(
-										// 0-1-2; 0-2-3; 0-3-4; …
+										// 0-1-2; 0-2-3; 0-3-4;ï¿½ï¿½
 										atByteOffset(transformedXYZs, toPositionIndices[0u                        ]),
 										atByteOffset(transformedXYZs, toPositionIndices[1u + currentTrianglesIndex]),
 										atByteOffset(transformedXYZs, toPositionIndices[2u + currentTrianglesIndex]),
@@ -513,7 +513,7 @@ namespace libTFX {
 							// assert((0x0000 == operand.opacity) || (0x000E == operand.opacity));
 							assert("invalid color palette index", 255u >= operand.colorPaletteIndex);
 
-							// Draw the triangle if it faces the viewer. (20–30 % of triangles do not face the viewer, and
+							// Draw the triangle if it faces the viewer. (20ï¿½30ï¿½% of triangles do not face the viewer, and
 							//	rasterizer setup can be saved if they are culled right here.)
 							auto const & a = atByteOffset(transformedXYZs, operand.positionIndices[0]);
 							auto const & b = atByteOffset(transformedXYZs, operand.positionIndices[1]);
@@ -555,7 +555,7 @@ namespace libTFX {
 							// assert((0x0000 == operand.opacity) || (0x000E == operand.opacity));
 							assert("invalid color palette index", 255u >= operand.colorPaletteIndex);
 
-							// Draw the quad if it faces the viewer. (20–30 % of quads do not face the viewer, and rasterizer
+							// Draw the quad if it faces the viewer. (20ï¿½30ï¿½% of quads do not face the viewer, and rasterizer
 							//	setup can be saved if they are culled right here.)
 							auto const & a = atByteOffset(transformedXYZs, operand.positionIndices[0]);
 							auto const & b = atByteOffset(transformedXYZs, operand.positionIndices[1]);
@@ -622,14 +622,14 @@ namespace libTFX {
 							// Instead, the CPU's time stamp counter will be used. Though its use for timing purposes is
 							//	discouraged, it is perfect four us: It does not modify global program state and it increases
 							//	rapidly enough so the numbers differ between two subsequent 0077 instructions.
-							auto const randomSeed = Windows::cpuCounter();
+							auto const randomSeed = Platform::cpuCounter();
 							// Generate almost uniformly-distributed random numbers in the interval of [-1, +1].
 							auto const randomOffset = Math::vectorFromXY(
 								(SignedInt((randomSeed ^ (randomSeed >> 11u)) & 0xFFF) - 2048) * (1.0f / 2047.0f),
 								(SignedInt((randomSeed ^ (randomSeed >> 17u)) & 0xFFF) - 2048) * (1.0f / 2047.0f)
 							);
-							// Add f²-distributed random numbers to the current offset.
-							// Fuck Visual C++’ RVO
+							// Add fï¿½-distributed random numbers to the current offset.
+							// Fuck Visual C++ï¿½ RVO
 							//	toCurrentRoutine->rawToView = translated(
 							//		toCurrentRoutine->rawToView,
 							//		Math::vectorFromXY0(
@@ -885,8 +885,8 @@ namespace libTFX {
 						// Draw a textured <vertices>-sided polygon with the last set of texture coordinates. It consists of at
 						//	least three vertices; its (transformed) position indices are given in clockwise order. The texture's
 						//	bytes are interpreted as transculency information:
-						//		— transparent (0) to opaque (31) black (used for oil spills)
-						//		— transparent (32) to opaque (63) white (used for missile trails)
+						//		ï¿½ï¿½transparent (0) to opaque (31) black (used for oil spills)
+						//		ï¿½ï¿½transparent (32) to opaque (63) white (used for missile trails)
 						//	and the current texture color from 0098, 00A7 and 00A8 instructions is used as a multiplier.
 						case Opcode::_0088DrawBlendedTexturedPolygon: {
 							auto const & operand = fetchOperand<Opcode::_002FDrawSolidTexturedPolygon>(instructionPointer);
@@ -908,7 +908,7 @@ namespace libTFX {
 							}
 
 							// Any polygon has three or more vertices. Use them to test whether the polygon faces the viewer
-							//	(20–30 % of polygons don't, so the renderer setup can be saved in this case).
+							//	(20ï¿½30ï¿½% of polygons don't, so the renderer setup can be saved in this case).
 							auto const & a = atByteOffset(transformedXYZs, toPositionIndices[0u]);
 							auto const & b = atByteOffset(transformedXYZs, toPositionIndices[1u]);
 							auto const & c = atByteOffset(transformedXYZs, toPositionIndices[2u]);
@@ -929,7 +929,7 @@ namespace libTFX {
 								// Triangulate the polygon to a triangle fan. See http://en.wikipedia.org/wiki/Triangle_fan.
 								auto currentTrianglesIndex = operand.numberOfVertices - 3u;
 								do {
-									// 0-1-2; 0-2-3; 0-3-4; …
+									// 0-1-2; 0-2-3; 0-3-4;ï¿½ï¿½
 									auto const vertex0 = 0u;
 									auto const vertex1 = 1u + currentTrianglesIndex;
 									auto const vertex2 = 2u + currentTrianglesIndex;
@@ -954,7 +954,7 @@ namespace libTFX {
 						} break;
 
 						// 0030 <unit length>
-						// Scale the following transformed positions by 1 ÷ <unit length>.
+						// Scale the following transformed positions by 1 ï¿½ <unit length>.
 						case Opcode::_0030DefineUnitLength: {
 							auto const & operand = fetchOperand<Opcode::_0030DefineUnitLength>(instructionPointer);
 							if(printDebugOutput) {
@@ -1022,7 +1022,7 @@ namespace libTFX {
 							}
 
 							// Any polygon has three or more vertices. Use them to test whether the polygon faces the viewer
-							//	(20–30 % of polygons don't, so the renderer setup can be saved in this case).
+							//	(20ï¿½30ï¿½% of polygons don't, so the renderer setup can be saved in this case).
 							auto const & a = atByteOffset(transformedXYZs, toPositionIndices[0u]);
 							auto const & b = atByteOffset(transformedXYZs, toPositionIndices[1u]);
 							auto const & c = atByteOffset(transformedXYZs, toPositionIndices[2u]);
@@ -1032,7 +1032,7 @@ namespace libTFX {
 								auto currentTrianglesIndex = operand.numberOfVertices - 3u;
 								do {
 									rasterizer.rasterizeGouraudShadedTriangle(
-										// 0-1-2; 0-2-3; 0-3-4; …
+										// 0-1-2; 0-2-3; 0-3-4;ï¿½ï¿½
 										atByteOffset(transformedXYZs, toPositionIndices[0u                        ]),
 										atByteOffset(transformedXYZs, toPositionIndices[1u + currentTrianglesIndex]),
 										atByteOffset(transformedXYZs, toPositionIndices[2u + currentTrianglesIndex]),
@@ -1098,7 +1098,7 @@ namespace libTFX {
 						} break;
 
 						// 0039 <unknown> <color> <position0> <position1>
-						// Draw <number ÷ 4> points of the color at palette index <color> between the <position0>'th and
+						// Draw <number ï¿½ 4> points of the color at palette index <color> between the <position0>'th and
 						//	<position1>'th position.
 						case Opcode::_0039DrawPoints: {
 							auto const & operand = fetchOperand<Opcode::_0039DrawPoints>(instructionPointer);
@@ -1191,7 +1191,7 @@ namespace libTFX {
 
 						// 003F <time> <offset>
 						// If (1 << time of day) equals <time>, draw the submesh at <offset> - 2 B.
-						// Used to enable building lights and street lights at 22:00–06:00.
+						// Used to enable building lights and street lights at 22:00ï¿½06:00.
 						case Opcode::_003FDrawSubmeshIfTODEquals:{
 							auto const & operand = fetchOperand<Opcode::_003FDrawSubmeshIfTODEquals>(instructionPointer);
 							if(printDebugOutput) {
@@ -1218,7 +1218,7 @@ namespace libTFX {
 						// 0040 <time> <offset>
 						// 0042 <time> <offset>
 						// If a bitwise AND of (1 << time of day) and <time> evaluates nonzero, draw the submesh at <offset> - 2 B.
-						// Used to enable building lights at 20:00–08:00. 0042 is used to enable high-quality glare in TFX3's 'air_hq' and 'oilrig'.
+						// Used to enable building lights at 20:00ï¿½08:00. 0042 is used to enable high-quality glare in TFX3's 'air_hq' and 'oilrig'.
 						case Opcode::_0040DrawSubmeshIfTODIsAbove:
 						case Opcode::_0042DrawSubmeshIfTODIsAbove: {
 							auto const & operand = fetchOperand<Opcode::_003FDrawSubmeshIfTODEquals>(instructionPointer);
@@ -1285,16 +1285,16 @@ namespace libTFX {
 						// 0049 <yRotation> <xRotation> <zRotation> 0000 0000 0000 0000 0000 0000 <translation> <offset>
 						// A transformation is pushed onto the stack and the routine at <offset> - 2 B is called.
 						//	The transformation is popped when the routine returns. It consists of (in that order):
-						//	— a rotation about the z axis by 2pi - <zRotation> ÷ 65536 × 2pi
-						//	— a rotation about the y axis by 2pi - <yRotation> ÷ 65536 × 2pi
-						//	— a rotation about the x axis by <xRotation> ÷ 65536 × 2pi
-						//	— a translation to the <translation>'th position.
+						//	ï¿½ï¿½a rotation about the z axis by 2pi - <zRotation> ï¿½ 65536 ï¿½ 2pi
+						//	ï¿½ï¿½a rotation about the y axis by 2pi - <yRotation> ï¿½ 65536 ï¿½ 2pi
+						//	ï¿½ï¿½a rotation about the x axis by <xRotation> ï¿½ 65536 ï¿½ 2pi
+						//	ï¿½ï¿½a translation to the <translation>'th position.
 						// Used to draw rotated sub-meshes, e.g. turrets. The zeroes in the header are probably scratch space to
-						//	store three sines and three cosines, in order to build a 3×3 rotation matrix.
+						//	store three sines and three cosines, in order to build a 3ï¿½3 rotation matrix.
 						case Opcode::_0049DrawTransformedSubmesh: {
 							auto const & operand = fetchOperand<Opcode::_0049DrawTransformedSubmesh>(instructionPointer);
 							if(printDebugOutput) {
-								auto const zRotationInDegrees = operand.roll  * 9.5873799242852576857380474343247e-5f; // 2 × pi ÷ 65536
+								auto const zRotationInDegrees = operand.roll  * 9.5873799242852576857380474343247e-5f; // 2 ï¿½ pi ï¿½ 65536
 								auto const yRotationInDegrees = operand.pitch * 9.5873799242852576857380474343247e-5f;
 								auto const xRotationInDegrees = operand.yaw   * 9.5873799242852576857380474343247e-5f;
 								out << "draw submesh at " << operand.jumpOffsetInBytes << " B with ZYX rotation "
@@ -1399,7 +1399,7 @@ namespace libTFX {
 									<< ", " << colorPaletteIndexBuffer[1] << ", " << colorPaletteIndexBuffer[2] << '\n';
 							}
 
-							// Draw the triangle only if it faces the viewer. (20–30 % of triangles do not face the viewer, and
+							// Draw the triangle only if it faces the viewer. (20ï¿½30ï¿½% of triangles do not face the viewer, and
 							//	the rasterizer setup can be saved if they are culled right here.)
 							auto const & a = atByteOffset(transformedXYZs, operand.positionIndices[0]);
 							auto const & b = atByteOffset(transformedXYZs, operand.positionIndices[1]);
@@ -1447,7 +1447,7 @@ namespace libTFX {
 									<< colorPaletteIndexBuffer[2] << ", " << colorPaletteIndexBuffer[3] << '\n';
 							}
 
-							// Draw the quad if it faces the viewer. (20–30 % of quads do not face the viewer, and the
+							// Draw the quad if it faces the viewer. (20ï¿½30ï¿½% of quads do not face the viewer, and the
 							//	rasterizer setup can be saved if they are culled right here.)
 							auto const & a = atByteOffset(transformedXYZs, operand.positionIndices[0]);
 							auto const & b = atByteOffset(transformedXYZs, operand.positionIndices[1]);
@@ -1961,7 +1961,7 @@ namespace libTFX {
 									<< operand.positionIndices[1] << '-' << operand.positionIndices[2] << '\n';
 							}
 
-							// Draw the triangle only if it faces the viewer. (20–30 % of triangles do not face the viewer, and
+							// Draw the triangle only if it faces the viewer. (20ï¿½30ï¿½% of triangles do not face the viewer, and
 							//	the rasterizer setup can be saved if they are culled right here.)
 							auto const & a = atByteOffset(transformedXYZs, operand.positionIndices[0]);
 							auto const & b = atByteOffset(transformedXYZs, operand.positionIndices[1]);
@@ -1983,7 +1983,7 @@ namespace libTFX {
 									<< operand.positionIndices[3] << '\n';
 							}
 
-							// Draw the quad only if it faces the viewer. (20–30 % of quads do not face the viewer, and the
+							// Draw the quad only if it faces the viewer. (20ï¿½30ï¿½% of quads do not face the viewer, and the
 							//	rasterizer setup can be saved if they are culled right here.)
 							auto const & a = atByteOffset(transformedXYZs, operand.positionIndices[0]);
 							auto const & b = atByteOffset(transformedXYZs, operand.positionIndices[1]);
@@ -2025,7 +2025,7 @@ namespace libTFX {
 							}
 
 							// Any polygon has three or more vertices. Use them to test whether the polygon faces the viewer
-							//	(20–30 % of polygons don't, so rasterizer setup can be saved in this case).
+							//	(20ï¿½30ï¿½% of polygons don't, so rasterizer setup can be saved in this case).
 							auto const & a = atByteOffset(transformedXYZs, toPositionIndices[0u]);
 							auto const & b = atByteOffset(transformedXYZs, toPositionIndices[1u]);
 							auto const & c = atByteOffset(transformedXYZs, toPositionIndices[2u]);
@@ -2036,7 +2036,7 @@ namespace libTFX {
 								auto currentTrianglesIndex = operand.numberOfVertices - 3u;
 								do {
 									rasterizer.rasterizeFlatShadedTriangle(
-										// 0-1-2; 0-2-3; 0-3-4; …
+										// 0-1-2; 0-2-3; 0-3-4;ï¿½ï¿½
 										atByteOffset(transformedXYZs, toPositionIndices[0u                        ]),
 										atByteOffset(transformedXYZs, toPositionIndices[1u + currentTrianglesIndex]),
 										atByteOffset(transformedXYZs, toPositionIndices[2u + currentTrianglesIndex]),
@@ -2198,7 +2198,7 @@ namespace libTFX {
 							do {
 
 								rasterizer.rasterizeSemiTransparentFlatShadedTriangle(
-									// 0-1-2, 0-2-3, 0-3-4, …
+									// 0-1-2, 0-2-3, 0-3-4,ï¿½ï¿½
 									atByteOffset(transformedXYZs, toPositionIndices[0u                        ]),
 									atByteOffset(transformedXYZs, toPositionIndices[1u + currentTrianglesIndex]),
 									atByteOffset(transformedXYZs, toPositionIndices[2u + currentTrianglesIndex]),
@@ -2583,7 +2583,7 @@ namespace libTFX {
 									<< colorPaletteIndexBuffer[2] << '\n';
 							}
 
-							// Draw the triangle only if it faces the viewer. (20–30 % of triangles do not face the viewer, and
+							// Draw the triangle only if it faces the viewer. (20ï¿½30ï¿½% of triangles do not face the viewer, and
 							//	the rasterizer setup can be saved if they are culled right here.)
 							auto const & a = atByteOffset(transformedXYZs, operand.positionIndices[0]);
 							auto const & b = atByteOffset(transformedXYZs, operand.positionIndices[1]);
@@ -2636,7 +2636,7 @@ namespace libTFX {
 									<< colorPaletteIndexBuffer[1] << ", " << colorPaletteIndexBuffer[3] << '\n';
 							}
 
-							// Draw the quad as two triangles, if it faces the viewer. (20–30 % of quads do not face the
+							// Draw the quad as two triangles, if it faces the viewer. (20ï¿½30ï¿½% of quads do not face the
 							//	viewer, and the rasterizer setup can be saved if they are culled right here.)
 							auto const & a = atByteOffset(transformedXYZs, operand.positionIndices[0]);
 							auto const & b = atByteOffset(transformedXYZs, operand.positionIndices[1]);
@@ -2681,12 +2681,12 @@ namespace libTFX {
 						// 009F <unknown> <surface> <type>
 						// Fetch the next triangle's or quad's material. Whether it is flat-shaded, Gouraud-shaded or textured
 						//	depends on the global 'BUILD_TEXTURES' flag as well as on the instruction's type:
-						//	• with BUILD_TEXTURES enabled, the rendering mode is read from 'red****.ini'.
-						//	• with BUILD_TEXTURES disabled, the rendering mode depends on the instruction's type:
-						//		— 0103 <color>: one color is fetched for a flat-shaded quad.
-						//		— 0301 <color>[3]: three colors are fetched for a Gouraud-shaded triangle.
-						//		— 0401 <color>[4]: four colors are fetched for a Gouraud-shaded quad.
-						//		— 0900 FFFF (<U> <V>)[4]: four texture positions are fetched for a textured quad.
+						//	ï¿½ï¿½with BUILD_TEXTURES enabled, the rendering mode is read from 'red****.ini'.
+						//	ï¿½ï¿½with BUILD_TEXTURES disabled, the rendering mode depends on the instruction's type:
+						//		ï¿½ï¿½0103 <color>: one color is fetched for a flat-shaded quad.
+						//		ï¿½ï¿½0301 <color>[3]: three colors are fetched for a Gouraud-shaded triangle.
+						//		ï¿½ï¿½0401 <color>[4]: four colors are fetched for a Gouraud-shaded quad.
+						//		ï¿½ï¿½0900 FFFF (<U> <V>)[4]: four texture positions are fetched for a textured quad.
 						case Opcode::_009FFetchPolygonMaterial: {
 							auto const & operand = fetchOperand<Opcode::_009FFetchPolygonMaterial>(instructionPointer);
 

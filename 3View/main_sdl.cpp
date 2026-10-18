@@ -3,9 +3,12 @@
 #include "../framework/Text.hpp"
 #include "../framework/output streams.hpp"
 #include "../framework/posix/StandardOutputStream.hpp"
-#include "../framework/posix/MappedFile.hpp"
+#include "../framework/platform.hpp"
 #include "../libTFX/libTFX.hpp"
 #include "../libTFX/FileSystem.hpp"
+#include "../libTFX/ADF INI.hpp"
+#include "../libTFX/ADF Shape.hpp"
+#include "../libTFX/ADF Rasterizer.hpp"
 #include "ThreeView GLES2Rasterizer.hpp"
 #include <SDL.h>
 #include <cmath>
@@ -22,115 +25,244 @@ ASCIIStreamWriter errors(stdErr);
 ASCIICharacter const buildDateAndTime[] = TFX3VIEW_BUILD_STAMP;
 
 namespace {
-	struct State {
-		float rotX = 0.3f, rotY = 0.5f, distance = 200.f, zoom = 1.f;
-		bool running = true, night = false, lmb = false, rmb = false;
-		int mx = 0, my = 0;
-		libTFX::ADF::TimeOfDay tod = libTFX::ADF::TimeOfDay::_1200to1400;
+
+	struct ViewerState {
+		float rotationX = 0.4f;
+		float rotationY = 3.4f;
+		float distance = 200.0f;
+		float zoom = 1.75f;
+		bool running = true;
+		bool nightVision = false;
+		bool leftDown = false;
+		bool rightDown = false;
+		int lastMouseX = 0;
+		int lastMouseY = 0;
+		bool isInDebugMode = false;
+		libTFX::ADF::TimeOfDay timeOfDay = libTFX::ADF::TimeOfDay::_1200to1400;
+		libTFX::ADF::ShapeParameters parameters;
+		UnsignedInt4B parameterUsageFlags = 0;
+		UnsignedInt currentParameterSelection = 0;
 	};
-	void onEvent(SDL_Event const & e, State & s, ThreeView::GLES2Rasterizer & rast) {
+
+	void handleEvent(SDL_Event const & e, ViewerState & s, ThreeView::GLES2Rasterizer & rast) {
 		switch (e.type) {
-		case SDL_QUIT: s.running = false; break;
+		case SDL_QUIT:
+			s.running = false;
+			break;
 		case SDL_KEYDOWN:
-			if (e.key.keysym.sym == SDLK_ESCAPE || e.key.keysym.sym == SDLK_q) s.running = false;
-			if (e.key.keysym.sym == SDLK_n) s.night = !s.night;
+			switch (e.key.keysym.sym) {
+			case SDLK_ESCAPE:
+			case SDLK_q:
+				s.running = false;
+				break;
+			case SDLK_n:
+				s.nightVision = !s.nightVision;
+				break;
+			case SDLK_F2: {
+				UnsignedInt t = static_cast<UnsignedInt>(s.timeOfDay) + 1u;
+				if (t >= static_cast<UnsignedInt>(libTFX::ADF::TimeOfDay::_number)) {
+					t = 0;
+				}
+				s.timeOfDay = static_cast<libTFX::ADF::TimeOfDay>(t);
+				out << "time of day: " << libTFX::ADF::asString(s.timeOfDay) << "\n";
+				break;
+			}
+			case SDLK_F12:
+				s.isInDebugMode = true;
+				break;
+			default:
+				break;
+			}
 			break;
 		case SDL_MOUSEBUTTONDOWN:
-			if (e.button.button == SDL_BUTTON_LEFT) { s.lmb = true; s.mx = e.button.x; s.my = e.button.y; }
-			if (e.button.button == SDL_BUTTON_RIGHT) { s.rmb = true; s.mx = e.button.x; s.my = e.button.y; }
+			if (e.button.button == SDL_BUTTON_LEFT) {
+				s.leftDown = true;
+				s.lastMouseX = e.button.x;
+				s.lastMouseY = e.button.y;
+			} else if (e.button.button == SDL_BUTTON_RIGHT) {
+				s.rightDown = true;
+				s.lastMouseX = e.button.x;
+				s.lastMouseY = e.button.y;
+			}
 			break;
 		case SDL_MOUSEBUTTONUP:
-			if (e.button.button == SDL_BUTTON_LEFT) s.lmb = false;
-			if (e.button.button == SDL_BUTTON_RIGHT) s.rmb = false;
+			if (e.button.button == SDL_BUTTON_LEFT) s.leftDown = false;
+			if (e.button.button == SDL_BUTTON_RIGHT) s.rightDown = false;
 			break;
 		case SDL_MOUSEMOTION:
-			if (s.lmb) {
-				s.rotY += (e.motion.x - s.mx) * 0.01f;
-				s.rotX += (e.motion.y - s.my) * 0.01f;
-				s.mx = e.motion.x; s.my = e.motion.y;
-			} else if (s.rmb) {
-				s.distance += (e.motion.y - s.my) * 2.f;
-				if (s.distance < 10.f) s.distance = 10.f;
-				s.mx = e.motion.x; s.my = e.motion.y;
+			if (s.leftDown) {
+				s.rotationY -= (e.motion.x - s.lastMouseX) / 256.0f;
+				s.rotationX += (e.motion.y - s.lastMouseY) / 256.0f;
+				s.lastMouseX = e.motion.x;
+				s.lastMouseY = e.motion.y;
+			} else if (s.rightDown) {
+				s.distance *= Math::raisedToPower(1.05f, (e.motion.y - s.lastMouseY) / 10.0f);
+				if (s.distance < 1.0f) s.distance = 1.0f;
+				s.lastMouseX = e.motion.x;
+				s.lastMouseY = e.motion.y;
 			}
 			break;
 		case SDL_MOUSEWHEEL:
-			s.zoom *= (e.wheel.y > 0) ? 1.1f : (1.f / 1.1f);
+			s.zoom *= (e.wheel.y > 0) ? 1.1f : (1.0f / 1.1f);
 			if (s.zoom < 0.05f) s.zoom = 0.05f;
-			if (s.zoom > 20.f) s.zoom = 20.f;
+			if (s.zoom > 20.0f) s.zoom = 20.0f;
 			break;
 		case SDL_WINDOWEVENT:
 			if (e.window.event == SDL_WINDOWEVENT_SIZE_CHANGED ||
-			    e.window.event == SDL_WINDOWEVENT_RESIZED)
+			    e.window.event == SDL_WINDOWEVENT_RESIZED) {
 				rast.onWindowResized();
+			}
 			break;
-		default: break;
+		default:
+			break;
 		}
 	}
-	Math::Point<float,3> rot(Math::Point<float,3> p, float rx, float ry) {
-		float cy=std::cos(ry), sy=std::sin(ry);
-		float cx=std::cos(rx), sx=std::sin(rx);
-		Math::Point<float,3> q{ p.x*cy + p.z*sy, p.y, -p.x*sy + p.z*cy };
-		return Math::Point<float,3>{ q.x, q.y*cx - q.z*sx, q.y*sx + q.z*cx };
+
+	Math::Similarity<float, 3> computeWorldToView(ViewerState const & s) {
+		auto result = Math::Similarities::rotationAboutYAxis(s.rotationY)
+					+ Math::Similarities::rotationAboutXAxis(s.rotationX);
+		result.columns[3].x = 0.0f;
+		result.columns[3].y = 0.0f;
+		result.columns[3].z = s.distance;
+		return result;
 	}
-}
+
+} // namespace
 
 SignedInt main(int argc, char ** argv) {
 	out << "3View (SDL/GLES2 Linux port)\n"
 	       "based on 3View 1.1 by Pjotr Krycztij\n"
 	       "build " << buildDateAndTime << "\n\n";
+
 	if (argc < 2) {
 		out << "usage: 3view <path-to-.3-file>\n"
-		       "Run from a game directory with did.dat or extracted 3/ files.\n";
+		       "Run from a game directory containing did.dat or extracted 3/ files.\n";
 		return 1;
 	}
-	if (SDL_Init(SDL_INIT_VIDEO) != 0) {
-		errors << "SDL_Init: " << SDL_GetError() << "\n";
+
+	if (0 != SDL_Init(SDL_INIT_VIDEO)) {
+		errors << "SDL_Init failed: " << SDL_GetError() << "\n";
 		return 1;
 	}
+
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
 	SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
-	SDL_Window * win = SDL_CreateWindow("3View (GLES2)",
-		SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, 1024, 768,
-		SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
-	if (!win) {
-		errors << "SDL_CreateWindow: " << SDL_GetError() << "\n";
+
+	SDL_Window * window = SDL_CreateWindow(
+		"3View (GLES2)",
+		SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
+		1024, 768,
+		SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI
+	);
+	if (!window) {
+		errors << "SDL_CreateWindow failed: " << SDL_GetError() << "\n";
 		SDL_Quit();
 		return 1;
 	}
+
 	try {
 		libTFX::FileSystem files;
-		ThreeView::GLES2Rasterizer rast(files, win, 0, 0);
-		State st;
-		out << "loading " << argv[1] << "\n";
-		POSIX::ReadablyMappedFile shapeFile(argv[1]);
-		out << "file size: " << lengthOf(shapeFile.range()) << " bytes\n";
-		out << "controls: LMB rotate, RMB distance, wheel zoom, N night, Q/Esc quit\n";
-		while (st.running) {
-			SDL_Event e;
-			while (SDL_PollEvent(&e)) onEvent(e, st, rast);
-			rast.onProjectionChanged(st.zoom);
-			rast.beginPureRasterization(st.tod, st.night, true);
-			{
-				float d = st.distance * 0.01f;
-				auto a = rot({-50.f,-40.f,-d}, st.rotX, st.rotY);
-				auto b = rot({ 50.f,-40.f,-d}, st.rotX, st.rotY);
-				auto c = rot({  0.f, 50.f,-d}, st.rotX, st.rotY);
-				rast.rasterizeFlatShadedTriangle(a,b,c,15);
-				rast.rasterizeFlatShadedLineSegment(a,b,1);
-				rast.rasterizeFlatShadedLineSegment(b,c,2);
-				rast.rasterizeFlatShadedLineSegment(c,a,3);
+		out << "TFX version detected via file system\n";
+
+		// ThreeDFiles loads palette/texture INI tables from the game tree.
+		// Required for shape texture slots; without game data this throws.
+		libTFX::ADF::ThreeDFiles threeDFilesPerTimeOfDay(files);
+
+		Platform::ReadablyMappedFile shapeFile(argv[1]);
+		out << "loading shape " << argv[1]
+		    << " (" << lengthOf(shapeFile.range()) << " bytes)\n";
+
+		libTFX::ADF::Shape shape(
+			shapeFile.range(),
+			threeDFilesPerTimeOfDay,
+			files,
+			&out
+		);
+
+		ThreeView::GLES2Rasterizer rasterizer(files, window, 0, 0);
+
+		ViewerState state;
+		state.distance = float(maximumOf(1u, shape.logicalRadius() + shape.logicalRadius() / 2u));
+		state.parameterUsageFlags = shape.computeParameterUsage();
+		while (Number(state.currentParameterSelection) < capacityOf(state.parameters.parameters)) {
+			if (0u != (state.parameterUsageFlags & (1u << state.currentParameterSelection))) {
+				break;
 			}
-			rast.completeRasterization();
+			++state.currentParameterSelection;
+		}
+		state.parameters.flag0076DrawTerrain = true;
+		state.parameters.flag007B = true;
+		state.parameters.flag007C = true;
+		state.parameters.flag0087DrawPlanes = true;
+		state.parameters.flag0093DrawDetailedTerrain = true;
+		state.parameters.flag0094 = true;
+		state.parameters.isAGPAvailable = true;
+		state.parameters.BUILD_TEXTURES = false;
+
+		out << "logical radius: " << shape.logicalRadius() << "\n";
+		out << "controls: LMB rotate, RMB distance, wheel zoom, N night, F2 time, F12 debug, Q/Esc quit\n";
+
+		while (state.running) {
+			SDL_Event e;
+			while (SDL_PollEvent(&e)) {
+				handleEvent(e, state, rasterizer);
+			}
+
+			if (!rasterizer.canRasterize()) {
+				SDL_Delay(16);
+				continue;
+			}
+
+			rasterizer.onProjectionChanged(state.zoom);
+			rasterizer.beginPureRasterization(state.timeOfDay, state.nightVision, true);
+
+			auto const worldToView = computeWorldToView(state);
+			auto const viewersDistance = SignedInt2B(rounded(originOf(worldToView).z));
+
+			libTFX::ADF::ShapeRasterizeJob jobBuffer[1];
+			auto jobs = range(toBeginningOf(jobBuffer), toBeginningOf(jobBuffer));
+			shape.prepareRasterization(
+				jobs.toEnd,
+				state.parameters,
+				viewersDistance,
+				state.timeOfDay,
+				worldToView
+			);
+
+			if (hasAny(jobs)) {
+				if (state.isInDebugMode) {
+					libTFX::ADF::rasterize<true>(
+						rasterizer,
+						jobs.toBeginning,
+						jobs.toEnd,
+						threeDFilesPerTimeOfDay,
+						state.timeOfDay
+					);
+					state.isInDebugMode = false;
+				} else {
+					libTFX::ADF::rasterize<false>(
+						rasterizer,
+						jobs.toBeginning,
+						jobs.toEnd,
+						threeDFilesPerTimeOfDay,
+						state.timeOfDay
+					);
+				}
+			}
+
+			rasterizer.completeRasterization();
 			SDL_Delay(16);
 		}
 	} catch (...) {
-		errors << "fatal error\n";
-		SDL_DestroyWindow(win); SDL_Quit();
+		errors << "fatal error while running 3View (missing did.dat / 3/*.ini / bad shape?)\n";
+		SDL_DestroyWindow(window);
+		SDL_Quit();
 		return 1;
 	}
-	SDL_DestroyWindow(win); SDL_Quit();
+
+	SDL_DestroyWindow(window);
+	SDL_Quit();
 	return 0;
 }

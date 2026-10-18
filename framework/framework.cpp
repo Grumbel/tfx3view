@@ -70,11 +70,13 @@ void operator delete [] (void *, void *) NOEXCEPT {
 #if defined(_DEBUG) || defined(DEBUG)
 
 #	include "Text.hpp"
+#	include "output streams.hpp"
 
-	// in "Kernel32.lib", always linked
+#if defined(COMPILED_FOR_WINDOWS)
 	extern "C" void WINAPI_CALL OutputDebugStringA(
 		ASCIICharacter const * toZeroTerminatedString
 	);
+#endif
 
 	bool shouldIgnoreAssertion(
 		char const * const	toMessage,
@@ -83,26 +85,17 @@ void operator delete [] (void *, void *) NOEXCEPT {
 	) {
 		ASCIICharacter textBuffer[32768];
 
-		// First, print a message to the debugger's output window, because this will never fail. Mind the format:
-		//		<filename> (<line number>): assertion violated:
-		//			<message>
-		//	because this will enable Visual C++ users to double-click the assertion text and immediately open the corresponding
-		//	source file. See MSBuild Team Blog�� "MSBuild / Visual Studio aware error messages and message formats".
 		auto text = Text::format(range(toBeginningOf(textBuffer), toEndOf(textBuffer) - 1u),
 			"\n"
 			"%s (%u): assertion violated:\n"
 			"    %s\n\n",
 			toSourceFilesName, unsigned(sourceFilesLine), toMessage
 		);
-		(*text.toEnd) = '\0'; // must be zero-terminated for WinAPI
-		#if defined(COMPILED_FOR_WINDOWS)
+		(*text.toEnd) = '\0';
+
+#if defined(COMPILED_FOR_WINDOWS)
 		OutputDebugStringA(textBuffer);
-#else
-		(void)textBuffer;
-#endif
 
-
-		// Show the message box.
 		text = Text::format(range(toBeginningOf(textBuffer), toEndOf(textBuffer) - 1u),
 			"in %s (%u):\n"
 			"\n"
@@ -111,39 +104,26 @@ void operator delete [] (void *, void *) NOEXCEPT {
 			"(press 'retry' to debug)",
 			toSourceFilesName, unsigned(sourceFilesLine), toMessage
 		);
-		(*text.toEnd) = '\0'; // must be zero-terminated for WinAPI
+		(*text.toEnd) = '\0';
 
-		#if defined(COMPILED_FOR_WINDOWS)
 		switch(MessageBoxA(
 			nullptr,
 			textBuffer,
 			"debug assertion failed",
-			  0x00000002 // 'MB_ABORTRETRYIGNORE'
-			| 0x00000010 // 'MB_ICONERROR'
-			| 0x00010000 // 'MB_SETFOREGROUND'
-			| 0x00002000 // 'MB_TASKMODAL'�� deactivate all other windows on the thread
+			  0x00000002
+			| 0x00000010
+			| 0x00010000
+			| 0x00002000
 		)) {
-
-			case 3: // 'IDABORT'
-				terminate();
-
-			case 4: // 'IDRETRY'
-				return false; // break into the debugger
-
-			case 5: // 'IDIGNORE'
-				return true; // proceed
-
-			default:
-				// If the process is shutting down, Windows won't allow any new windows. This will make the message box fail,
-				//	and in this case the best option is to break into the debugger (and NOT abort like MFC's 'ASSERT()' does!).
-				return false;
+			case 3: terminate();
+			case 4: return false;
+			case 5: return true;
+			default: return false;
 		}
-	}
-
 #else
 		errors << textBuffer;
 		return false;
-#endif // COMPILED_FOR_WINDOWS
+#endif
 	}
 
 #endif // defined _DEBUG

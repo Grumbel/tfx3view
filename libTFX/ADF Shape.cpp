@@ -15,7 +15,7 @@
 
 #include "../framework/output streams.hpp"
 
-#include "../framework/Windows.hpp" // CPU counter
+#include "../framework/platform.hpp" // CPU counter
 
 
 
@@ -386,9 +386,9 @@ namespace libTFX {
 			};
 
 			template <> struct Operand<Opcode::_0049DrawTransformedSubmesh> {
-				UnsignedInt2B	pitch;	// [0, 65535] for [0, 2×pi)
-				UnsignedInt2B	yaw;	// [0, 65535] for [0, 2×pi)
-				UnsignedInt2B	roll;	// [0, 65535] for [0, 2×pi)
+				UnsignedInt2B	pitch;	// [0, 65535] for [0, 2ï¿½pi)
+				UnsignedInt2B	yaw;	// [0, 65535] for [0, 2ï¿½pi)
+				UnsignedInt2B	roll;	// [0, 65535] for [0, 2ï¿½pi)
 				UnsignedInt2B	zeroes[6];
 				UnsignedInt2B	positionIndex;
 				SignedInt2B		jumpOffsetInBytes;
@@ -731,17 +731,17 @@ namespace libTFX {
 			assert("file too short for shape header", 16 <= (toFilesEnd - toFilesBeginning));
 
 			// The format of the chunk is:
-			//	• At least two and up to seven words with LOD distances (high-to-low, near-to-far). LOD #0 is visible from [0]
+			//	ï¿½ï¿½At least two and up to seven words with LOD distances (high-to-low, near-to-far). LOD #0 is visible from [0]
 			//		to [1], LOD #1 is visible from [1] to [2], and so on.
 			//		Although there can be six distance ranges, there are at most four LODs in the file. The purpose of the
 			//		additional LOD distances is unknown; they're only used by EF2000 for its cloud models.
 			//		Distance [0] is sometimes zero, and often correspondents to the model's maximal coordinate. This avoids
 			//		missing geometry when LOD distances are used to cull everything behind the viewer based upon the viewer
 			//		space Z coordinate.
-			//	• possible zero padding until 7FFF is reached.
-			//	• Five words, of which at least four are zero. The possible non-zero word is word [8] in the file, and its
+			//	ï¿½ï¿½possible zero padding until 7FFF is reached.
+			//	ï¿½ï¿½Five words, of which at least four are zero. The possible non-zero word is word [8] in the file, and its
 			//		purpose is unknown.
-			//	• 0002 0003 0003
+			//	ï¿½ï¿½0002 0003 0003
 
 			auto toCurrentWord = toFilesBeginning;
 
@@ -826,9 +826,9 @@ namespace libTFX {
 
 			// If there is a hardcoded texture name, then there are at least four non-zero words starting at [28]. The pure
 			//	texture name begins in the least significand byte of the word. It's a zero-terminated ASCII string.
-			//	— If a texture from the texture directory is referenced, the most significand byte of the [28]th word equals
+			//	ï¿½ï¿½If a texture from the texture directory is referenced, the most significand byte of the [28]th word equals
 			//		0x21.
-			//	— If a texture from the "SPR" directory is referenced, the most significand byte of the [28]th word equals 0x31.
+			//	ï¿½ï¿½If a texture from the "SPR" directory is referenced, the most significand byte of the [28]th word equals 0x31.
 			//		This seems to be used in EF2000's explosion files only.
 			if(0x2100 == (toFilesBeginning[28] & 0xFF00) || 0x3100 == (toFilesBeginning[28] & 0xFF00)) {
 				// Mind endianness!
@@ -863,27 +863,27 @@ namespace libTFX {
 			 || Class::_0020TerrainWithoutLOD == class_
 			) {
 				// The format of 0000, 0004 and 0020 is:
-				//	• 0000, 0004, 0020
-				//	————————
-				//	• 0000-, 0004- and 0020-type only: offset of the first LOD relative to current position, in bytes (pointing
+				//	ï¿½ï¿½0000, 0004, 0020
+				//	ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+				//	ï¿½ï¿½0000-, 0004- and 0020-type only: offset of the first LOD relative to current position, in bytes (pointing
 				//		to the number of vertices; the bytecode starts one word behind)
-				//	• 0000-type only:
-				//		— the same for LOD #2, if existent
-				//		— the same for LOD #3, if existent
-				//		— the same for LOD #4, if existent
-				//	————————
-				//	• 0000-, 0004- and 0020-type only: one word with the offset of the footer (right behind the last LOD's
+				//	ï¿½ï¿½0000-type only:
+				//		ï¿½ï¿½the same for LOD #2, if existent
+				//		ï¿½ï¿½the same for LOD #3, if existent
+				//		ï¿½ï¿½the same for LOD #4, if existent
+				//	ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+				//	ï¿½ï¿½0000-, 0004- and 0020-type only: one word with the offset of the footer (right behind the last LOD's
 				//		bytecode) relative to the current position, in bytes, and two words repeating that value
-				//	• 0004-type only: TO BE VERIFIED: The sub-type in the most significand byte:
-				//		— 0x00 for canards, brakes, …
-				//		— 0x01 for ECM, lasers, wheels, …
-				//		— 0x02 for fuel tanks, …
-				//	• if the bytecode begins after word [28]: unknown values and zero padding
-				//	————————
-				//	• If there is a hardcoded texture name, then there are at least four non-zero words starting at [28].
-				//	————————
-				//	• 0000- and 0004-type only: zero padding until the [0]'th LOD's begin.
-				//	• 0020-type only: five words with unknown content.
+				//	ï¿½ï¿½0004-type only: TO BE VERIFIED: The sub-type in the most significand byte:
+				//		ï¿½ï¿½0x00 for canards, brakes, ï¿½
+				//		ï¿½ï¿½0x01 for ECM, lasers, wheels, ï¿½
+				//		ï¿½ï¿½0x02 for fuel tanks, ï¿½
+				//	ï¿½ï¿½if the bytecode begins after word [28]: unknown values and zero padding
+				//	ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+				//	ï¿½ï¿½If there is a hardcoded texture name, then there are at least four non-zero words starting at [28].
+				//	ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+				//	ï¿½ï¿½0000- and 0004-type only: zero padding until the [0]'th LOD's begin.
+				//	ï¿½ï¿½0020-type only: five words with unknown content.
 
 				auto toCurrentWord = toFilesBeginning + 17u;
 				auto toLOD = toBeginningOf(myLODs);
@@ -891,11 +891,11 @@ namespace libTFX {
 				do {
 					Size const currentLODsOffsetInBytes = *toCurrentWord;
 
-					// The beginning of the bytecode must be word-aligned …
+					// The beginning of the bytecode must be word-alignedï¿½ï¿½
 					if(0u != (currentLODsOffsetInBytes % sizeof(Word))) {
 						StaticException::raise("invalid class header: bytecode not aligned");
 					}
-					// … and within the file.
+					// ï¿½ï¿½and within the file.
 					auto const toLODsBeginning = toCurrentWord + currentLODsOffsetInBytes / sizeof(Word);
 					if(false == isWithin(toCurrentWord, toLODsBeginning, toFilesEnd)) {
 						StaticException::raise("invalid class header: invalid bytecode pointer");

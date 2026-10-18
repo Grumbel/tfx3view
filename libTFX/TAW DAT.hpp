@@ -1,3 +1,5 @@
+#include "../framework/platform.hpp"
+
 namespace libTFX {
 
 
@@ -26,9 +28,9 @@ namespace libTFX {
 
 
 			// The seed for the has function has varied over time, probably for fine-tuning or collision avoidance:
-			//	• 36 for EF2000 v2.0
-			//	• 52 for F-22: Air Dominance Fighter
-			//	• 83 for F-22 Total Air War
+			//	ï¿½ï¿½36 for EF2000 v2.0
+			//	ï¿½ï¿½52 for F-22: Air Dominance Fighter
+			//	ï¿½ï¿½83 for F-22 Total Air War
 			Hash computeHashOf(
 				Path const &	path,
 				UnsignedInt		seed
@@ -94,7 +96,7 @@ namespace libTFX {
 			//	somewhere between 3460 (for TFX) and 12588 (for TAW).
 			static Number const maximalNumberOfFiles			= 16384u;
 
-			Windows::ReadablyMappedFile const	myFile;
+			Platform::ReadablyMappedFile const	myFile;
 			// The TFX version the .dat file is configured for; determined by file header. Affects bit flipping and hash seed.
 			TFXVersion							myTFXVersion;
 			// A constant multiplier for any hash in the file; differs for every TFX release. Probably used to compensate for

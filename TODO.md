@@ -4,42 +4,32 @@
 
 See `git log -1`.
 
-## State (Linux port foundation)
+## State
 
-Linux / SDL2 / GLES2 port foundation is in place:
+Linux / SDL2 / GLES2 port continues:
 
-- `framework.hpp` supports GCC and `COMPILED_FOR_LINUX` (UTF-16 via `char16_t`, native paths as UTF-8 bytes).
-- POSIX backends: `framework/posix/StandardOutputStream`, `framework/posix/MappedFile`.
-- `Memory.cpp` and `FileSystem.cpp` dual-path (Windows heap / mmap vs malloc / POSIX mmap).
-- `3View/ThreeView GLES2Rasterizer.*` — GLES2 backend implementing the `libTFX::ADF::Rasterizer` NVI (batched flat triangles, lines, discs; texture sampling still stubbed).
-- `3View/main_sdl.cpp` — SDL2 window + input loop; currently draws a demo triangle while the shape bytecode pipeline is wired further.
-- `CMakeLists.txt` — builds `3view` on Linux.
-- `flake.nix` — NixOS flake (SDL2 + libGL/GLES).
+### Done in this series
+- Platform abstraction: `framework/platform.hpp` (`ReadablyMappedFile`, `cpuCounter`, `isFileExistent`)
+- libTFX Windows hard-wires removed from TAW DAT, FileSystem, ADF Shape, executeBytecode
+- `3View/main_sdl.cpp` loads `.3` via `ADF::Shape`, runs `prepareRasterization` + `ADF::rasterize<>` through GLES2
+- Controls match original intent (LMB rotate, RMB distance, wheel zoom, N night, F2 time of day, F12 debug)
 
-Windows / D3D9 code is left intact under `COMPILED_FOR_WINDOWS` and is **not** built by the Linux CMake target.
+### Still required for a solid viewer
+1. **Compile & fix** — run `nix build` / CMake on a machine with SDL2 + GLESv2; fix remaining includes (Text/Memory statics, Math template instantiations, any leftover Windows headers).
+2. **Textures** — GLES2 path still uses a greyscale stub palette; upload `ThreeDFile` TM/AGP textures.
+3. **Projection parity** — match D3D9Rasterizer eye→pixel math.
+4. **beginPureRasterization** — restore optional `ThreeDFile const&` for sky/palette setup like D3D9.
+5. **TFXplorer** — not ported.
+6. Upstream LICENSE still unclear.
 
-## Known gaps / next work
-
-1. **Shape loading**: connect `ADF::Shape` + `executeBytecode` to the GLES2 rasterizer in `main_sdl` (currently demo geometry only).
-2. **Textures / palettes**: load `ThreeDFiles` from did.dat and upload as GLES2 textures; replace the greyscale stub palette.
-3. **Projection parity**: match D3D9Rasterizer’s exact eye→pixel math.
-4. **Text rendering**: font atlas path is stubbed.
-5. **TFXplorer**: still Windows/D3D9 only.
-6. **framework.cpp**: debug-assertion MessageBox path is ifdef’d; polish Linux assert UX.
-7. **Build**: expect more compile fixes once libTFX headers pull in remaining Windows-only includes — isolate those as they appear.
-8. Upstream LICENSE still unclear.
-
-## Build (Nix)
-
+### Build
 ```bash
 nix build
 # or
-nix develop
-cmake -B build -DTFX3VIEW_BUILD_3VIEW=ON
-cmake --build build
+cmake -B build -DTFX3VIEW_BUILD_3VIEW=ON && cmake --build build
+./build/3view path/to/model.3   # cwd should be game dir with did.dat or extracted 3/
 ```
 
-## Handoff
-
+### Handoff
 - Base of work line: `6cd49a2`
-- Bundles: `tfx3view-NNN.M-…-6cd49a2.bundle` under artifacts/
+- Bundles under artifacts/: `tfx3view-NNN.M-…-6cd49a2.bundle`

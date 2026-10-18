@@ -1,17 +1,7 @@
 #include "../framework/Text.hpp"
 
 #include "../framework/output streams.hpp" // 'out' and 'errors'
-#if defined(COMPILED_FOR_WINDOWS)
-#	include "../framework/Windows.hpp"
-#	define PLATFORM_isFileExistent PLATFORM_isFileExistent
-#	define PLATFORM_ReadablyMappedFile PLATFORM_ReadablyMappedFile
-#elif defined(COMPILED_FOR_LINUX)
-#	include "../framework/posix/MappedFile.hpp"
-#	define PLATFORM_isFileExistent POSIX::isFileExistent
-#	define PLATFORM_ReadablyMappedFile POSIX::ReadablyMappedFile
-#else
-#	error unsupported platform for FileSystem
-#endif
+#include "../framework/platform.hpp"
 
 #include "libTFX.hpp"
 #include "FileSystem.hpp"
@@ -72,14 +62,14 @@ namespace libTFX {
 		//	.dat could not be loaded or is not desired to be loaded, we must use our own heuristics to identify the version.
 
 		// "lev\norway.asc" exists in TFX2, only.
-		if(PLATFORM_isFileExistent(UTF16("lev\\norway.asc"))) {
+		if(Platform::isFileExistent(UTF16("lev\\norway.asc"))) {
 			myVersion = TFXVersion::ef2000;
 			myMajorVersion = TFXMajorVersion::tfx2;
 		}
 
 		// "lev\redsea.asc" exists in TFX3 only.
 		// TODO: Differentiate between ADF and TAW without 'did1st.dat'.
-		else if(PLATFORM_isFileExistent(UTF16("lev\\redsea.asc"))) {
+		else if(Platform::isFileExistent(UTF16("lev\\redsea.asc"))) {
 
 			// 'did1st.dat' exists in ADF only.
 			if(nullptr != myToPatchArchiveOrNull) {
@@ -162,7 +152,7 @@ namespace libTFX {
 
 			try {
 				// TODO: memory leak; think about management
-				auto toFile = new PLATFORM_ReadablyMappedFile(filesPathNative);
+				auto toFile = new Platform::ReadablyMappedFile(filesPathNative);
 				return toFile->range();
 			} catch(...) {
 				out << "file " << filesPath << " not found\n";

@@ -1,3 +1,4 @@
+#include "../framework/platform.hpp"
 #include "libTFX.hpp"
 #include "FileSystem.hpp"
 #include "ADF Rasterizer.hpp"
@@ -100,7 +101,7 @@ namespace libTFX {
 			TextureIdentifier result = { }; // Default Initialization for POD is Zero Initialization
 
 			// Shapes usually define their textures in uppercase characters, while 3d files define them in lowercase
-			//	characters — meaning the same texture may appear more than once in the cache because the ID comparison resolves
+			//	charactersï¿½ï¿½ meaning the same texture may appear more than once in the cache because the ID comparison resolves
 			//	not equal. This is not desired; therefore, the name is converted to uppercase characters.
 			auto const length = minimumOf(lengthOf(name), Number(8));
 			for(Number i = 0u; length > i; ++i) {
@@ -211,7 +212,7 @@ namespace libTFX {
 		} while(++toTargets < toEndOfTargets);
 	}
 
-	// Creates a length from the given value, in TFX units (eight feet). The value must be below 2²².
+	// Creates a length from the given value, in TFX units (eight feet). The value must be below 2ï¿½ï¿½.
 	Length const lengthInUnits(
 		SignedInt4B const inUnits
 	) {
@@ -229,7 +230,7 @@ namespace libTFX {
 	}
 
 	// Expresses the given length as an integer number in TFX units (eight feet), rounded towards negative infinity. The
-	//	value will always be in the range of (-2²², 2²²).
+	//	value will always be in the range of (-2ï¿½ï¿½, 2ï¿½ï¿½).
 	SignedInt4B truncatedToUnits(
 		Length const & length
 	) {
@@ -237,7 +238,7 @@ namespace libTFX {
 	}
 
 	// Expresses the given length as an integer number in TFX units (eight feet), rounded to nearest. The value will always
-	//	be in the range of (-2²², 2²²).
+	//	be in the range of (-2ï¿½ï¿½, 2ï¿½ï¿½).
 	SignedInt4B roundedToUnits(
 		Length const & length
 	) {
@@ -269,7 +270,7 @@ namespace libTFX {
 	}
 
 	// Expresses the given coordinate as an integer number in TFX units (eight feet), rounded towards negative infinity.
-	//	The value will always be below 2²².
+	//	The value will always be below 2ï¿½ï¿½.
 	SignedInt4B truncatedToUnits(
 		Coordinate const & coordinate
 	) {
@@ -277,7 +278,7 @@ namespace libTFX {
 	}
 
 	// Expresses the given coordinate as an integer number in TFX units (eight feet), rounded to nearest. The value will
-	//	always be below 2²².
+	//	always be below 2ï¿½ï¿½.
 	SignedInt4B roundedToUnits(
 		Coordinate const & coordinate
 	) {
