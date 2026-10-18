@@ -47,6 +47,23 @@ namespace {
 		"precision mediump float;\nvarying vec4 vCol;\nvarying vec2 vUV;\n"
 		"uniform sampler2D uTex;\n"
 		"void main(){vec4 t=texture2D(uTex,vUV);gl_FragColor=t*vCol;}\n";
+	// Pixel-space orthographic text (origin top-left). aPos.xy = pixel coords.
+	char const * vsFont =
+		"uniform vec2 uScreen;\n"
+		"attribute vec2 aPos;\nattribute vec4 aCol;\nattribute vec2 aUV;\n"
+		"varying vec2 vUV;\nvarying vec4 vCol;\n"
+		"void main(){\n"
+		"  vec2 ndc = vec2(aPos.x / uScreen.x * 2.0 - 1.0, 1.0 - aPos.y / uScreen.y * 2.0);\n"
+		"  gl_Position = vec4(ndc, 0.0, 1.0);\n"
+		"  vUV = aUV; vCol = aCol;\n"
+		"}\n";
+	char const * fsFont =
+		"precision mediump float;\nvarying vec2 vUV;\nvarying vec4 vCol;\n"
+		"uniform sampler2D uFont;\n"
+		"void main(){\n"
+		"  float a = texture2D(uFont, vUV).a;\n"
+		"  gl_FragColor = vec4(vCol.rgb, vCol.a * a);\n"
+		"}\n";
 
 	UnsignedInt compileShader(UnsignedInt type, char const * src) {
 		UnsignedInt s = glCreateShader(type);
@@ -119,7 +136,8 @@ namespace {
 GLES2Rasterizer::GLES2Rasterizer(libTFX::FileSystem const & files, SDL_Window * window,
 		UnsignedInt, UnsignedInt)
 	: myWindow(window), myGLContext(nullptr), myW(800), myH(600), myZoom(1.f)
-	, myProgram(0), myTexProgram(0), myVbo(0), myReady(false), myNight(false)
+	, myProgram(0), myTexProgram(0), myFontProgram(0), myFontTex(0), myVbo(0), myFontScale(1)
+	, myReady(false), myNight(false)
 	, myFiles(&files), myTimeOfDay(libTFX::ADF::TimeOfDay::_1200to1400)
 	, myPaletteLoaded(false)
 	, myCount(0), myTexCount(0), myTo3DFile(nullptr), myBoundTexture(nullptr)
@@ -158,6 +176,8 @@ GLES2Rasterizer::~GLES2Rasterizer() NOEXCEPT {
 		if (myVbo) glDeleteBuffers(1, &myVbo);
 		if (myProgram) glDeleteProgram(myProgram);
 		if (myTexProgram) glDeleteProgram(myTexProgram);
+		if (myFontProgram) glDeleteProgram(myFontProgram);
+		if (myFontTex) glDeleteTextures(1, &myFontTex);
 		SDL_GL_DeleteContext(static_cast<SDL_GLContext>(myGLContext));
 	}
 }
@@ -735,8 +755,176 @@ void GLES2Rasterizer::rasterizeSemiTransparentDisc(Math::Point<float,3> const &x
 		pushTriangle(xyz,p0,p1,r,g,bl,0.5f);
 	}
 }
-void GLES2Rasterizer::rasterize(Range<ASCIICharacter const> const&, Math::Point<SignedInt,2> const&, UnsignedInt1B, TextAlignment){}
-void GLES2Rasterizer::rasterizeUserMessage(Range<ASCIICharacter const> const&, Math::Point<SignedInt,2> const&, TextAlignment){}
+void GLES2Rasterizer::ensureFont() {
+	if (myFontTex && myFontProgram) return;
+	ensurePrograms();
+	if (!myFontProgram) {
+		myFontProgram = linkProgram(vsFont, fsFont);
+	}
+	if (!myFontTex) {
+#include "font128_texels.inc"
+		std::vector<UnsignedInt1B> rgba(128u * 64u * 4u);
+		for (UnsignedInt y = 0; y < 64; ++y) {
+			for (UnsignedInt x = 0; x < 128; ++x) {
+				UnsignedInt1B v = fontTexels[y][x];
+				size_t i = (size_t(y) * 128u + x) * 4u;
+				rgba[i + 0] = 255;
+				rgba[i + 1] = 255;
+				rgba[i + 2] = 255;
+				rgba[i + 3] = v;
+			}
+		}
+		glGenTextures(1, &myFontTex);
+		glBindTexture(GL_TEXTURE_2D, myFontTex);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 128, 64, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
+	}
+}
+
+void GLES2Rasterizer::drawText2D(Range<ASCIICharacter const> const & text,
+		Math::Point<SignedInt, 2> const & position,
+		float r, float g, float b, float a,
+		TextAlignment alignment) {
+	if (isEmpty(text) || !myGLContext) return;
+	ensureFont();
+	flushTriangles();
+	flushTexturedTriangles();
+
+	Number numberOfLines = 1;
+	Number longest = 0;
+	{
+		Number cur = 0;
+		for (auto p = text.toBeginning; p < text.toEnd; ++p) {
+			if (*p == '\n') {
+				++numberOfLines;
+				cur = 0;
+			} else {
+				++cur;
+				if (cur > longest) longest = cur;
+			}
+		}
+	}
+
+	SignedInt const cellW = SignedInt(8u * myFontScale);
+	SignedInt const cellH = SignedInt(8u * myFontScale);
+	SignedInt const textW = cellW * SignedInt(longest);
+	SignedInt const textH = cellH * SignedInt(numberOfLines);
+
+	Math::Point<SignedInt, 2> topLeft = position;
+	using TA = TextAlignment;
+	if (alignment == TA::center) {
+		topLeft.x = position.x - textW / 2; topLeft.y = position.y - textH / 2;
+	} else if (alignment == TA::left) {
+		topLeft.x = position.x; topLeft.y = position.y - textH / 2;
+	} else if (alignment == TA::topLeft) {
+		topLeft.x = position.x; topLeft.y = position.y;
+	} else if (alignment == TA::top) {
+		topLeft.x = position.x - textW / 2; topLeft.y = position.y;
+	} else if (alignment == TA::topRight) {
+		topLeft.x = position.x - textW; topLeft.y = position.y;
+	} else if (alignment == TA::right) {
+		topLeft.x = position.x - textW; topLeft.y = position.y - textH / 2;
+	} else if (alignment == TA::bottomRight) {
+		topLeft.x = position.x - textW; topLeft.y = position.y - textH;
+	} else if (alignment == TA::bottom) {
+		topLeft.x = position.x - textW / 2; topLeft.y = position.y - textH;
+	} else if (alignment == TA::bottomLeft) {
+		topLeft.x = position.x; topLeft.y = position.y - textH;
+	}
+
+	UnsignedInt vertCount = 0;
+	UnsignedInt currentLine = 0;
+	UnsignedInt currentColumn = 0;
+	for (auto p = text.toBeginning; p < text.toEnd; ++p) {
+		UnsignedInt1B code = UnsignedInt1B(*p);
+		if (code <= 0x20u) {
+			if (*p == '\n') { ++currentLine; currentColumn = 0; }
+			else { ++currentColumn; }
+			continue;
+		}
+		if (code >= 0x7Fu) continue;
+		if (vertCount + 6 > maxV) break;
+
+		float const u0 = float(code % 16u) / 16.f;
+		float const v0 = float(code / 16u) / 8.f;
+		float const u1 = u0 + 1.f / 16.f;
+		float const v1 = v0 + 1.f / 8.f;
+		float const x0 = float(topLeft.x + SignedInt(currentColumn) * cellW);
+		float const y0 = float(topLeft.y + SignedInt(currentLine) * cellH);
+		float const x1 = x0 + float(cellW);
+		float const y1 = y0 + float(cellH);
+
+		float const xs[6] = { x0, x1, x1, x0, x1, x0 };
+		float const ys[6] = { y0, y0, y1, y0, y1, y1 };
+		float const us[6] = { u0, u1, u1, u0, u1, u0 };
+		float const vs[6] = { v0, v0, v1, v0, v1, v1 };
+		for (int i = 0; i < 6; ++i) {
+			myPos[vertCount * 3 + 0] = xs[i];
+			myPos[vertCount * 3 + 1] = ys[i];
+			myPos[vertCount * 3 + 2] = 0.f;
+			myUV[vertCount * 2 + 0] = us[i];
+			myUV[vertCount * 2 + 1] = vs[i];
+			myCol[vertCount * 4 + 0] = r;
+			myCol[vertCount * 4 + 1] = g;
+			myCol[vertCount * 4 + 2] = b;
+			myCol[vertCount * 4 + 3] = a;
+			++vertCount;
+		}
+		++currentColumn;
+	}
+	if (!vertCount) return;
+
+	glDisable(GL_DEPTH_TEST);
+	glEnable(GL_BLEND);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+	glUseProgram(myFontProgram);
+	GLint locS = glGetUniformLocation(myFontProgram, "uScreen");
+	if (locS >= 0) glUniform2f(locS, float(myW), float(myH));
+	GLint locF = glGetUniformLocation(myFontProgram, "uFont");
+	if (locF >= 0) glUniform1i(locF, 0);
+	glActiveTexture(GL_TEXTURE0);
+	glBindTexture(GL_TEXTURE_2D, myFontTex);
+
+	Size pb = vertCount * 3 * sizeof(float);
+	Size ub = vertCount * 2 * sizeof(float);
+	Size cb = vertCount * 4 * sizeof(float);
+	glBindBuffer(GL_ARRAY_BUFFER, myVbo);
+	glBufferData(GL_ARRAY_BUFFER, pb + ub + cb, nullptr, GL_STREAM_DRAW);
+	glBufferSubData(GL_ARRAY_BUFFER, 0, pb, myPos);
+	glBufferSubData(GL_ARRAY_BUFFER, pb, ub, myUV);
+	glBufferSubData(GL_ARRAY_BUFFER, pb + ub, cb, myCol);
+	glEnableVertexAttribArray(0);
+	glEnableVertexAttribArray(1);
+	glEnableVertexAttribArray(2);
+	// aPos (xy from stride-3), aCol, aUV — matches linkProgram bind order
+	glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 3 * sizeof(float), (void*)0);
+	glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, 0, (void*)(uintptr_t)(pb + ub));
+	glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 0, (void*)(uintptr_t)pb);
+	glDrawArrays(GL_TRIANGLES, 0, (GLsizei)vertCount);
+	glDisableVertexAttribArray(0);
+	glDisableVertexAttribArray(1);
+	glDisableVertexAttribArray(2);
+	glEnable(GL_DEPTH_TEST);
+}
+
+void GLES2Rasterizer::rasterize(Range<ASCIICharacter const> const & text,
+		Math::Point<SignedInt, 2> const & position,
+		UnsignedInt1B paletteIndex,
+		TextAlignment alignment) {
+	float r, g, b;
+	colorFromPalette(paletteIndex, r, g, b);
+	drawText2D(text, position, r, g, b, 1.f, alignment);
+}
+
+void GLES2Rasterizer::rasterizeUserMessage(Range<ASCIICharacter const> const & text,
+		Math::Point<SignedInt, 2> const & position,
+		TextAlignment alignment) {
+	drawText2D(text, position, 1.f, 1.f, 1.f, 1.f, alignment);
+}
+
 
 namespace {
 	GLES2Rasterizer & asG(libTFX::ADF::Rasterizer & r){ return static_cast<GLES2Rasterizer&>(r); }

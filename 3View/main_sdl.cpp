@@ -116,7 +116,7 @@ namespace {
 				// Pan in view space; scale with distance/zoom so drag tracks the model on screen.
 				float const scale = s.distance / (s.zoom * 256.0f);
 				s.panX += float(e.motion.x - s.lastMouseX) * scale;
-				s.panY -= float(e.motion.y - s.lastMouseY) * scale; // SDL Y down vs view Y
+				s.panY += float(e.motion.y - s.lastMouseY) * scale;
 				s.lastMouseX = e.motion.x;
 				s.lastMouseY = e.motion.y;
 			}

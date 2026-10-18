@@ -80,6 +80,11 @@ namespace ThreeView {
 			UnsignedInt left, UnsignedInt top, UnsignedInt w, UnsignedInt h,
 			UnsignedInt1B * rgbaOut) const;
 		void clearTextureCache();
+		void ensureFont();
+		void drawText2D(Range<ASCIICharacter const> const & text,
+			Math::Point<SignedInt, 2> const & position,
+			float r, float g, float b, float a,
+			TextAlignment alignment);
 
 		SDL_Window * myWindow;
 		void * myGLContext;
@@ -88,7 +93,10 @@ namespace ThreeView {
 		float myTexColor[4];
 		UnsignedInt myProgram;
 		UnsignedInt myTexProgram;
+		UnsignedInt myFontProgram;
+		UnsignedInt myFontTex;
 		UnsignedInt myVbo;
+		UnsignedInt myFontScale;
 		bool myReady, myNight;
 		libTFX::FileSystem const * myFiles;
 		libTFX::ADF::TimeOfDay myTimeOfDay;
