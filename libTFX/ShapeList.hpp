@@ -1,3 +1,5 @@
+#pragma once
+
 class ASCIIStreamWriter;
 
 
@@ -21,11 +23,11 @@ namespace libTFX {
 
 	// .fn files are lists of all shapes referenced through TFX's supershapes, and can be found in the "ss\" folder. All
 	//	supershapes will look up their shapes through indices to such a list.
-	//		• TFX's 'did.dat' could not yet be decoded, but .fn appears in its file extension list.
-	//		• TFX2 has one .fn file:
-	//			— "ss\ssinfo.fn"
-	//		• TFX3 has one .fn file:
-	//			— "ss\ssinfo.fn"
+	//		ï¿½ï¿½TFX's 'did.dat' could not yet be decoded, but .fn appears in its file extension list.
+	//		ï¿½ï¿½TFX2 has one .fn file:
+	//			ï¿½ï¿½"ss\ssinfo.fn"
+	//		ï¿½ï¿½TFX3 has one .fn file:
+	//			ï¿½ï¿½"ss\ssinfo.fn"
 	class ShapeList
 		: NonCopyAssignable
 	{

@@ -1,3 +1,5 @@
+#pragma once
+
 namespace libTFX {
 
 
@@ -14,15 +16,15 @@ namespace libTFX {
 
 		// A list of supershapes. Stored in .lst files; referenced by worlds (through .env files).
 		// TFX3 internally calls this a "shape list", but we don't want to confuse it with the shape lists in .fn files.
-		//	• In TFX3, there are two .lst files (one for each world):
-		//		— "levredsea.lst"
-		//		— "levclds1000.lst"
+		//	ï¿½ï¿½In TFX3, there are two .lst files (one for each world):
+		//		ï¿½ï¿½"levredsea.lst"
+		//		ï¿½ï¿½"levclds1000.lst"
 		class SupershapeList
 			: NonCopyAssignable
 		{
 		public:
 
-			// Constructor. Loads the supershape list according to the given .asc from the given file — e.g. if the given .asc
+			// Constructor. Loads the supershape list according to the given .asc from the given fileï¿½ï¿½ e.g. if the given .asc
 			//	is "redclds1000.asc", then "redclds1000.lst" must be passed.
 			SupershapeList(
 				ASC const &					itsASC,

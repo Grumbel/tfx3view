@@ -1,3 +1,5 @@
+#pragma once
+
 class ASCIIStreamWriter;
 
 
@@ -9,6 +11,7 @@ namespace libTFX {
 
 	namespace ADF {
 
+		struct Rasterizer;
 
 		// Parameters for execution of a shape program.
 		struct ShapeParameters {
@@ -146,7 +149,7 @@ namespace libTFX {
 		// Executes the given bytecode with the given parameters and sends the resulting geometries to the given rasterizer for
 		//	drawing. This function is responsible for almost every triangle visible on the screen.
 		template <
-			bool printDebugOutput	// whether debug output is printed — static evaluation with one copy per function
+			bool printDebugOutput	// whether debug output is printedï¿½ï¿½ static evaluation with one copy per function
 									//	gives almost five percent performance gain
 		> void executeBytecode(
 			Shape::Word const *					toBytecodesBeginning,

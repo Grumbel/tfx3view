@@ -1,3 +1,5 @@
+#pragma once
+
 #include "../framework/platform.hpp"
 
 namespace libTFX {

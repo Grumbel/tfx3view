@@ -1,3 +1,5 @@
+#pragma once
+
 namespace libTFX {
 
 
@@ -13,7 +15,7 @@ namespace libTFX {
 			using EF2000::DAT::Hash;
 
 
-			// According to XentaxWiki — "Total Air War DAT"
+			// According to XentaxWikiï¿½ï¿½ "Total Air War DAT"
 			struct ArchiveHeader {
 
 				enum Version : UnsignedInt4B { // !RECONSIDER! 'enum class' when Visual Studio 2010 is abandoned
@@ -33,7 +35,7 @@ namespace libTFX {
 			};
 
 
-			// According to XentaxWiki — "Total Air War DAT"
+			// According to XentaxWikiï¿½ï¿½ "Total Air War DAT"
 			struct Directory {
 				UnsignedInt2B	numberOfFiles;
 				UnsignedInt2B	numberOfDirectoryNames;
@@ -42,7 +44,7 @@ namespace libTFX {
 			};
 
 
-			// According to XentaxWiki — "Total Air War DAT"
+			// According to XentaxWikiï¿½ï¿½ "Total Air War DAT"
 			struct FileEntry {
 				Hash			hash;
 				UnsignedInt4B	offsetInBytes;
@@ -55,7 +57,7 @@ namespace libTFX {
 			// File names may be as long as 14 lower-case characters, although no names with more then eight characters could be
 			//	found yet. The original algorithm seems to clamp the total length of the path to 15 characters, abandoning the
 			//	extension.
-			// Furthermore, the original implementation implies paths with zero length — probably to signal invalid data.
+			// Furthermore, the original implementation implies paths with zero lengthï¿½ï¿½ probably to signal invalid data.
 			struct Path {
 				UnsignedInt1B length;
 				//	  1 (for the directory ID, if the directory is not the root directory)

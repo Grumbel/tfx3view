@@ -1,3 +1,7 @@
+#pragma once
+
+#include "ADF Rasterizer.hpp"
+
 namespace libTFX {
 
 
@@ -20,19 +24,19 @@ namespace libTFX {
 			// An INI file as used by Total Air War.
 			// For a general introduction to .ini files, see http://en.wikipedia.org/wiki/INI_file.
 			//	Tests with "3\red0600.ini" indicate the following extensions:
-			//		— Names are never case sensitive.
-			//		— Blank lines are permitted.
-			//		— Sections may appear more than once.
-			//		— Comments are not limited to the beginning of lines.
-			//		— The left handside of the equals sign may be preceded by whitespace of arbitrary length.
-			//		— Properties can have no value assigned (in this case, the equals sign is omitted).
+			//		ï¿½ï¿½Names are never case sensitive.
+			//		ï¿½ï¿½Blank lines are permitted.
+			//		ï¿½ï¿½Sections may appear more than once.
+			//		ï¿½ï¿½Comments are not limited to the beginning of lines.
+			//		ï¿½ï¿½The left handside of the equals sign may be preceded by whitespace of arbitrary length.
+			//		ï¿½ï¿½Properties can have no value assigned (in this case, the equals sign is omitted).
 			//	Limits for property names:
-			//		— Property names are not case-sensitive.
-			//		— If a property name begins with an alphabetic character, it may be followed by up to 18 alphabetical
+			//		ï¿½ï¿½Property names are not case-sensitive.
+			//		ï¿½ï¿½If a property name begins with an alphabetic character, it may be followed by up to 18 alphabetical
 			//			characters, underscores or digits.
-			//		— If a property name begins with a digit, it may be followed by up to 18 digits.
+			//		ï¿½ï¿½If a property name begins with a digit, it may be followed by up to 18 digits.
 			//	Limits for values:
-			//		— Any whitespace at the right handside of the equals sign becomes part of the first value.
+			//		ï¿½ï¿½Any whitespace at the right handside of the equals sign becomes part of the first value.
 			//	There are no constraints for section names (apart from the maximal length).
 
 
@@ -90,18 +94,18 @@ namespace libTFX {
 			struct TextureSlot {
 				// Eight-character identifier of the texture in the slot.
 				Rasterizer::TextureIdentifier	id;
-				// One cannot distinct the textures types by size alone (256×192 i8 has the same size as 128×128 r8g8b8), so the
+				// One cannot distinct the textures types by size alone (256ï¿½192 i8 has the same size as 128ï¿½128 r8g8b8), so the
 				//	type must be stored additionally.
 				TextureType						type;
 				// The raw texel data, in whatever format they are. Depending on the texture type, this range is either
-				//	• a TM structure;
-				//	• a RAW::RAW4KiB structure;
-				//	• a RAW::RAW12KiB structure;
-				//	• a RAW::RAW16KiB structure;
-				//	• a RAW::RAW48KiB structure;
-				//	• a RAW::RAW192KiB structure;
-				//	• a RAW::RAW384KiB structure; or
-				//	• a RAW::RAW768KiB structure.
+				//	ï¿½ï¿½a TM structure;
+				//	ï¿½ï¿½a RAW::RAW4KiB structure;
+				//	ï¿½ï¿½a RAW::RAW12KiB structure;
+				//	ï¿½ï¿½a RAW::RAW16KiB structure;
+				//	ï¿½ï¿½a RAW::RAW48KiB structure;
+				//	ï¿½ï¿½a RAW::RAW192KiB structure;
+				//	ï¿½ï¿½a RAW::RAW384KiB structure; or
+				//	ï¿½ï¿½a RAW::RAW768KiB structure.
 				Range<Byte const>				texels;
 			}								globaltextures[capacity];
 

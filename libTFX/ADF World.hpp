@@ -1,3 +1,5 @@
+#pragma once
+
 namespace libTFX {
 
 
@@ -6,9 +8,9 @@ namespace libTFX {
 
 		// Worlds are two-dimensional arrays of references to tile supershapes in the according shape list, and can be found as
 		//	.env files in the "lev\" folder (TFX3).
-		//	• In TFX3, there are two .env files:
-		//		— "lev\redsea.env", which contains the terrain
-		//		— "lev\clds1000.env", which contains the clouds
+		//	ï¿½ï¿½In TFX3, there are two .env files:
+		//		ï¿½ï¿½"lev\redsea.env", which contains the terrain
+		//		ï¿½ï¿½"lev\clds1000.env", which contains the clouds
 		class World
 			: NonCopyAssignable
 		{
@@ -26,7 +28,7 @@ namespace libTFX {
 			// <height marker> is always the four-byte string "HIGH" (48474948 hexadecimally).
 			// <width> is a four-byte big-endian unsigned integer.
 			// <tile indices> is an array of two-byte little-endian unsigned integers which are used as indices to the shape
-			//		list (.lst) of the same name. The array is 2D column-major — there are <width> columns (North-to-South),
+			//		list (.lst) of the same name. The array is 2D column-majorï¿½ï¿½ there are <width> columns (North-to-South),
 			//		each holding <height> indices (West-to-East). FFFF is used if there is no tile; this is useful for cloud
 			//		layers (which do not cover the entire sky).
 		public:

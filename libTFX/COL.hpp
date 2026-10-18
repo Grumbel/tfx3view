@@ -1,8 +1,10 @@
+#pragma once
+
 namespace libTFX {
 
 
 	// .col files are used to store color palettes, and can be found in the "colours\" folder.
-	// The size of a .col file is always 768 B, and it contains a palette of 256 RGB colors.
+	// The size of a .col file is always 768ï¿½B, and it contains a palette of 256 RGB colors.
 	// Strings in the TAW executable suggest the following hard-coded palettes:
 	//		\mp_col\drone.col			grey palette
 	//		\mp_col\att_pat.col			att_pat palette

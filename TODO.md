@@ -4,23 +4,15 @@
 
 See `git log -1`.
 
-## State after 005
+## State after 006
 
-Fixed from second nix build log:
+- `#pragma once` on all libTFX / 3View headers
+- ADF INI includes Rasterizer; Shape forward-declares it
 
-- `#pragma once` on RangeWithCapacity (and other core headers)
-- POSIX MappedFile: construct `Range` without calling member `range()`
-- FileSystem version heuristics: `N("lev/…")` instead of UTF16; `\` → `/` on Linux paths
+libTFX compiled cleanly through TAW DAT; only 3View GLES2/main_sdl failed on missing guards.
 
 ## Build
 
 ```bash
 nix build -L .
 ```
-
-## Still open
-
-- Further compile errors (next log)
-- GLES2 textures/palettes
-- Projection parity
-- TFXplorer

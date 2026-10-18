@@ -1,11 +1,13 @@
+#pragma once
+
 namespace ThreeView {
 
 
 	// Base class for shape sessions and supershape sessions:
-	//	• a window
-	//	• a renderer
-	//	• did.dat
-	//	• mouse and keyboard controls for rotation / time of day / etc.
+	//	ï¿½ï¿½a window
+	//	ï¿½ï¿½a renderer
+	//	ï¿½ï¿½did.dat
+	//	ï¿½ï¿½mouse and keyboard controls for rotation / time of day / etc.
 	extern UTF16Unit const sessionWindowsZeroTerminatedClassName[];
 	class Session
 		: public Windows::WindowWithContext<Session,

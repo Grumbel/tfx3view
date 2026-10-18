@@ -1,3 +1,5 @@
+#pragma once
+
 // Visual C++ intrinsic functions. On Clang and GCC, the '__builtin_' counterparts are used, so no declaration is required.
 #if defined COMPILED_BY_VISUAL_CPP
 

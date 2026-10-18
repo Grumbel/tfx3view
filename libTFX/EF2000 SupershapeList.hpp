@@ -1,3 +1,5 @@
+#pragma once
+
 namespace libTFX {
 
 
@@ -19,9 +21,9 @@ namespace libTFX {
 
 		// A list of supershapes. Stored in .dat files; referenced by worlds (through .4ev and .4e2 files).
 		// TFX3 internally calls this a "shape list", but we don't want to confuse it with the shape lists in .fn files.
-		//	• In TFX2, there are two .dat files (one for each world):
-		//		— "lev\norway.dat"
-		//		— "lev\cloud400.dat"
+		//	ï¿½ï¿½In TFX2, there are two .dat files (one for each world):
+		//		ï¿½ï¿½"lev\norway.dat"
+		//		ï¿½ï¿½"lev\cloud400.dat"
 		class SupershapeList
 			: NonCopyAssignable
 		{

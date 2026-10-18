@@ -1,3 +1,5 @@
+#pragma once
+
 namespace libTFX {
 
 
@@ -11,8 +13,8 @@ namespace libTFX {
 
 
 	// The virtual file system all TFX releases use.
-	//	• By default, all files are loaded from the compressed 'did.dat' file.
-	//	• If this file cannot be found, the files are looked up in the program directory.
+	//	ï¿½ï¿½By default, all files are loaded from the compressed 'did.dat' file.
+	//	ï¿½ï¿½If this file cannot be found, the files are looked up in the program directory.
 	class FileSystem {
 	public:
 
@@ -23,9 +25,9 @@ namespace libTFX {
 		TFXVersion tfxVersion() const;
 
 		// Returns the major version of the given TFX version:
-		//		• 1 for TFX and Inferno;
-		//		• 2 for any EF2000 version; and
-		//		• 3 for ADF / TAW.
+		//		ï¿½ï¿½1 for TFX and Inferno;
+		//		ï¿½ï¿½2 for any EF2000 version; and
+		//		ï¿½ï¿½3 for ADF / TAW.
 		// Most branches in the program (e.g. file paths, color palette indices) differ for major versions only. Offering this
 		//	method simplifies these branches greatly.
 		TFXMajorVersion tfxMajorVersion() const;

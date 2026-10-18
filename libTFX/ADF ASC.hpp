@@ -1,3 +1,5 @@
+#pragma once
+
 namespace libTFX {
 
 
@@ -7,12 +9,12 @@ namespace libTFX {
 		// The content of an .asc file. Gives the number of objects in the .lst file of the same name and has some unknown
 		//	purpose, probably linking the supershapes to their source code. Nontheless, the file is important to find out the
 		//	total number of objects in the game.
-		//	• In EF2000, there are two .asc files:
-		//		— "lev\cloud400.asc",  which contains information on the supershapes used for the clouds
-		//		— "lev\norway.asc", which contains information on the supershapes used for the terrain
-		//	• In TAW, there are two .asc files (one for each .lst):
-		//		— "lev\clds1000.asc", which contains information on the supershapes used for the clouds
-		//		— "lev\redsea.asc", which contains information on the supershapes used for the terrain
+		//	ï¿½ï¿½In EF2000, there are two .asc files:
+		//		ï¿½ï¿½"lev\cloud400.asc",  which contains information on the supershapes used for the clouds
+		//		ï¿½ï¿½"lev\norway.asc", which contains information on the supershapes used for the terrain
+		//	ï¿½ï¿½In TAW, there are two .asc files (one for each .lst):
+		//		ï¿½ï¿½"lev\clds1000.asc", which contains information on the supershapes used for the clouds
+		//		ï¿½ï¿½"lev\redsea.asc", which contains information on the supershapes used for the terrain
 		class ASC
 			: NonCopyAssignable
 		{

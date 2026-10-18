@@ -1,3 +1,5 @@
+#pragma once
+
 namespace libTFX {
 
 
@@ -35,7 +37,7 @@ namespace libTFX {
 
 
 			// Hash of a file path: a four-byte signed integer. (The entries in .dat files are sorted by their hashes in
-			//	ascending order; i.e., the entries start with 0x80000000, pass 0x00000000 and end with 0x7FFFFFFF — so they are
+			//	ascending order; i.e., the entries start with 0x80000000, pass 0x00000000 and end with 0x7FFFFFFFï¿½ï¿½ so they are
 			//	definitely signed.)
 			typedef SignedInt4B Hash;
 
@@ -45,7 +47,7 @@ namespace libTFX {
 			// File names may be as long as 14 lower-case characters, although no names with more then eight characters could be
 			//	found yet. The original algorithm seems to clamp the total length of the path to 15 characters, abandoning the
 			//	extension.
-			// Furthermore, the original implementation implies paths with zero length — probably to signal invalid data.
+			// Furthermore, the original implementation implies paths with zero lengthï¿½ï¿½ probably to signal invalid data.
 			struct Path {
 				//	  1 (for the directory ID, if the directory is not the root directory)
 				//	+ length of filename; clamped to 14

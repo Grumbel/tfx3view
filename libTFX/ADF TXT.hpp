@@ -1,3 +1,5 @@
+#pragma once
+
 namespace libTFX {
 
 
@@ -7,27 +9,27 @@ namespace libTFX {
 
 		// .txt files are the core scripts of levels. They decide what texture set to load, where to place the Sun, the Moon and
 		//	cloud layers, and so on.
-		//	• In TFX3, there are twelve .txt files:
-		//		— "lev\red0600.txt" (06:00–08:00)
-		//		— "lev\red0800.txt" (08:00–10:00)
-		//		— "lev\red1000.txt" (10:00–12:00)
-		//		— "lev\red1200.txt" (12:00–14:00)
-		//		— "lev\red1400.txt" (14:00–16:00)
-		//		— "lev\red1600.txt" (16:00–18:00)
-		//		— "lev\red1800.txt" (18:00–20:00)
-		//		— "lev\red2000.txt" (20:00–22:00)
-		//		— "lev\redmoon.txt" (22:00–06:00 moonlit)
-		//		— "lev\rednomo.txt" (22:00–06:00 moonless)
-		//		— "lev\rednvg.txt"  (22:00–06:00 with night vision goggles)
-		//		— "lev\rednvg2.txt" (?)
-		//	• In EF2000, there are seven .txt files:
-		//		— "lev\pd_cr.txt"
-		//		— "lev\pd_rn.txt"
-		//		— "lev\pn_cd.txt"
-		//		— "lev\pn_cr.txt"
-		//		— "lev\pn_rn.txt"
-		//		— "lev\pt_cd.txt"
-		//		— "lev\pt_cr.txt"
+		//	ï¿½ï¿½In TFX3, there are twelve .txt files:
+		//		ï¿½ï¿½"lev\red0600.txt" (06:00ï¿½08:00)
+		//		ï¿½ï¿½"lev\red0800.txt" (08:00ï¿½10:00)
+		//		ï¿½ï¿½"lev\red1000.txt" (10:00ï¿½12:00)
+		//		ï¿½ï¿½"lev\red1200.txt" (12:00ï¿½14:00)
+		//		ï¿½ï¿½"lev\red1400.txt" (14:00ï¿½16:00)
+		//		ï¿½ï¿½"lev\red1600.txt" (16:00ï¿½18:00)
+		//		ï¿½ï¿½"lev\red1800.txt" (18:00ï¿½20:00)
+		//		ï¿½ï¿½"lev\red2000.txt" (20:00ï¿½22:00)
+		//		ï¿½ï¿½"lev\redmoon.txt" (22:00ï¿½06:00 moonlit)
+		//		ï¿½ï¿½"lev\rednomo.txt" (22:00ï¿½06:00 moonless)
+		//		ï¿½ï¿½"lev\rednvg.txt"  (22:00ï¿½06:00 with night vision goggles)
+		//		ï¿½ï¿½"lev\rednvg2.txt" (?)
+		//	ï¿½ï¿½In EF2000, there are seven .txt files:
+		//		ï¿½ï¿½"lev\pd_cr.txt"
+		//		ï¿½ï¿½"lev\pd_rn.txt"
+		//		ï¿½ï¿½"lev\pn_cd.txt"
+		//		ï¿½ï¿½"lev\pn_cr.txt"
+		//		ï¿½ï¿½"lev\pn_rn.txt"
+		//		ï¿½ï¿½"lev\pt_cd.txt"
+		//		ï¿½ï¿½"lev\pt_cr.txt"
 		struct TXT {
 			// The name of the "lev\*.asc", "lev\*.lst" and "lev\*.env" file to use as environment.
 			ASCIICharacter	load_world[8 + 1]; // length limit guessed

@@ -1,3 +1,5 @@
+#pragma once
+
 #if defined COMPILED_BY_VISUAL_CPP
 #	define RESTRICT __restrict
 #elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)

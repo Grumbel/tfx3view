@@ -1,3 +1,5 @@
+#pragma once
+
 namespace libTFX {
 
 
@@ -6,7 +8,7 @@ namespace libTFX {
 
 		// Worlds are two-dimensional arrays of references to tile supershapes in the according shape list. Worlds are assembled
 		//	from two files: The .4ev file with the lower bytes of each index, and the .4e2 file with their upper bytes. Both are
-		//	160,000 B in size, for they describe 400×400 tiles.
+		//	160,000ï¿½B in size, for they describe 400ï¿½400 tiles.
 		class World
 			: NonCopyAssignable
 		{
