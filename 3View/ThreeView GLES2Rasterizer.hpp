@@ -62,6 +62,8 @@ namespace ThreeView {
 		void flushTriangles();
 		void flushTexturedTriangles();
 		void pushTriangle(Math::Point<float, 3> const &, Math::Point<float, 3> const &, Math::Point<float, 3> const &, float, float, float, float);
+		void pushGouraudTriangle(Math::Point<float, 3> const &, Math::Point<float, 3> const &, Math::Point<float, 3> const &,
+			float ra, float ga, float ba, float rb, float gb, float bb, float rc, float gc, float bc, float alpha);
 		void pushTexturedTriangle(Math::Point<float, 3> const &, Math::Point<float, 3> const &, Math::Point<float, 3> const &,
 			UV const &, UV const &, UV const &);
 		void loadPaletteFor(libTFX::ADF::TimeOfDay, bool nightVision);

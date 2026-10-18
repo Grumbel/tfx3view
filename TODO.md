@@ -17,19 +17,19 @@ nix build -L .
 tfxdat textures did.dat -o .          # init3d + .tm/.raw + palettes
 tfxdat extract  did.dat -o out 3/efa1.3
 ./result/bin/3view out/3/efa1.3
-# F5 → screenshot-NNN.bmp in cwd
+# F5 → screenshot-NNN.bmp
 ```
 
 ## Done
 
-- GLES2 textures, version-aware palettes, projection parity
-- Path dictionaries, `tfxdat lookup`, `tfxdat textures` (tables + textures + palettes)
-- **Screenshot**: F5 writes `screenshot-NNN.bmp` via glReadPixels
+- GLES2 textures, version-aware palettes, projection parity, screenshots
+- Path dictionaries, `tfxdat lookup` / `textures`
+- **Gouraud shading**: per-vertex palette colours (was flat of first vertex)
 
 ## Next
 
-- Font / text rasterization in GLES2
-- Optional polish: Gouraud shading (currently flat of first vertex colour)
+- Font / text rasterization in GLES2 (HUD / debug labels)
+- Optional: wireframe mode toggle
 
 ## Error messages (009)
 

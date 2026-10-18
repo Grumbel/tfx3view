@@ -280,13 +280,22 @@ void GLES2Rasterizer::ensurePrograms() {
 
 void GLES2Rasterizer::pushTriangle(Math::Point<float,3> const &a, Math::Point<float,3> const &b,
 		Math::Point<float,3> const &c, float r, float g, float bl, float al) {
+	pushGouraudTriangle(a, b, c, r, g, bl, r, g, bl, r, g, bl, al);
+}
+
+void GLES2Rasterizer::pushGouraudTriangle(Math::Point<float,3> const &a, Math::Point<float,3> const &b,
+		Math::Point<float,3> const &c,
+		float ra, float ga, float ba, float rb, float gb, float bb, float rc, float gc, float bc, float alpha) {
 	if (myTexCount) flushTexturedTriangles();
 	if (myCount+3>maxV) flushTriangles();
 	Math::Point<float,3> const pts[3]={a,b,c};
+	float const cols[3][3]={{ra,ga,ba},{rb,gb,bb},{rc,gc,bc}};
 	for (int i=0;i<3;++i) {
 		// Eye-space; vertex shader applies D3D9-matching projection.
+		// Per-vertex colours interpolate in the fragment shader (true Gouraud).
 		myPos[myCount*3+0]=pts[i].x; myPos[myCount*3+1]=pts[i].y; myPos[myCount*3+2]=pts[i].z;
-		myCol[myCount*4+0]=r; myCol[myCount*4+1]=g; myCol[myCount*4+2]=bl; myCol[myCount*4+3]=al;
+		myCol[myCount*4+0]=cols[i][0]; myCol[myCount*4+1]=cols[i][1];
+		myCol[myCount*4+2]=cols[i][2]; myCol[myCount*4+3]=alpha;
 		++myCount;
 	}
 }
@@ -674,8 +683,12 @@ void GLES2Rasterizer::rasterizeFlatShadedTriangle(Math::Point<float,3> const &a,
 void GLES2Rasterizer::rasterizeSemiTransparentFlatShadedTriangle(Math::Point<float,3> const &a, Math::Point<float,3> const &b, Math::Point<float,3> const &c, UnsignedInt1B idx){
 	float r,g,bl; colorFromPalette(idx,r,g,bl); pushTriangle(a,b,c,r,g,bl,0.5f);
 }
-void GLES2Rasterizer::rasterizeGouraudShadedTriangle(Math::Point<float,3> const &a, Math::Point<float,3> const &b, Math::Point<float,3> const &c, UnsignedInt1B ia, UnsignedInt1B, UnsignedInt1B){
-	rasterizeFlatShadedTriangle(a,b,c,ia);
+void GLES2Rasterizer::rasterizeGouraudShadedTriangle(Math::Point<float,3> const &a, Math::Point<float,3> const &b, Math::Point<float,3> const &c, UnsignedInt1B ia, UnsignedInt1B ib, UnsignedInt1B ic){
+	float ra,ga,ba, rb,gb,bb, rc,gc,bc;
+	colorFromPalette(ia, ra,ga,ba);
+	colorFromPalette(ib, rb,gb,bb);
+	colorFromPalette(ic, rc,gc,bc);
+	pushGouraudTriangle(a,b,c, ra,ga,ba, rb,gb,bb, rc,gc,bc, 1.f);
 }
 void GLES2Rasterizer::rasterizeTexturedTriangle(Math::Point<float,3> const &a, Math::Point<float,3> const &b, Math::Point<float,3> const &c, UV const &ua, UV const &ub, UV const &uc){
 	pushTexturedTriangle(a,b,c,ua,ub,uc);
@@ -686,8 +699,14 @@ void GLES2Rasterizer::rasterizeFlatShadedQuad(Math::Point<float,3> const &a, Mat
 void GLES2Rasterizer::rasterizeSemiTransparentFlatShadedQuad(Math::Point<float,3> const &a, Math::Point<float,3> const &b, Math::Point<float,3> const &c, Math::Point<float,3> const &d, UnsignedInt1B idx){
 	rasterizeSemiTransparentFlatShadedTriangle(a,b,c,idx); rasterizeSemiTransparentFlatShadedTriangle(a,c,d,idx);
 }
-void GLES2Rasterizer::rasterizeGouraudShadedQuad(Math::Point<float,3> const &a, Math::Point<float,3> const &b, Math::Point<float,3> const &c, Math::Point<float,3> const &d, UnsignedInt1B ia, UnsignedInt1B, UnsignedInt1B, UnsignedInt1B){
-	rasterizeFlatShadedQuad(a,b,c,d,ia);
+void GLES2Rasterizer::rasterizeGouraudShadedQuad(Math::Point<float,3> const &a, Math::Point<float,3> const &b, Math::Point<float,3> const &c, Math::Point<float,3> const &d, UnsignedInt1B ia, UnsignedInt1B ib, UnsignedInt1B ic, UnsignedInt1B id){
+	float ra,ga,ba, rb,gb,bb, rc,gc,bc, rd,gd,bd;
+	colorFromPalette(ia, ra,ga,ba);
+	colorFromPalette(ib, rb,gb,bb);
+	colorFromPalette(ic, rc,gc,bc);
+	colorFromPalette(id, rd,gd,bd);
+	pushGouraudTriangle(a,b,c, ra,ga,ba, rb,gb,bb, rc,gc,bc, 1.f);
+	pushGouraudTriangle(a,c,d, ra,ga,ba, rc,gc,bc, rd,gd,bd, 1.f);
 }
 void GLES2Rasterizer::rasterizeTexturedQuad(Math::Point<float,3> const &a, Math::Point<float,3> const &b, Math::Point<float,3> const &c, Math::Point<float,3> const &d, UV const &ua, UV const &ub, UV const &uc, UV const &ud){
 	rasterizeTexturedTriangle(a,b,c,ua,ub,uc); rasterizeTexturedTriangle(a,c,d,ua,uc,ud);
