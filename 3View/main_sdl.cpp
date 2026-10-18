@@ -301,8 +301,7 @@ namespace {
 			break;
 		case SDL_CONTROLLERDEVICEREMOVED:
 			if (gp.pad && e.cdevice.which == gp.instanceId) {
-				out << "gamepad disconnected
-";
+				out << "gamepad disconnected\n";
 				gp.close();
 				gp.openFirst(); // try another
 			}
