@@ -45,6 +45,7 @@ namespace ThreeView {
 		void ensureProgram();
 		void flushTriangles();
 		void pushTriangle(Math::Point<float, 3> const &, Math::Point<float, 3> const &, Math::Point<float, 3> const &, float, float, float, float);
+		void loadPaletteFrom(libTFX::FileSystem const &);
 		void colorFromPalette(UnsignedInt1B, float &, float &, float &) const;
 		SDL_Window * myWindow;
 		void * myGLContext;

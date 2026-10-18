@@ -27,7 +27,7 @@ ASCIICharacter const buildDateAndTime[] = TFX3VIEW_BUILD_STAMP;
 namespace {
 
 	struct ViewerState {
-		float rotationX = 0.4f;
+		float rotationX = -0.4f; // pitch: negative = upright with Y-flipped projection
 		float rotationY = 3.4f;
 		float distance = 200.0f;
 		float zoom = 1.75f;

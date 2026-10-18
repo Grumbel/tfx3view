@@ -2,6 +2,7 @@
 #include "../framework/Math.hpp"
 #include "../framework/output streams.hpp"
 #include "../libTFX/libTFX.hpp"
+#include "../libTFX/COL.hpp"
 #include "../libTFX/ADF Rasterizer.hpp"
 #include "ThreeView GLES2Rasterizer.hpp"
 #include <SDL.h>
@@ -33,7 +34,7 @@ namespace {
 		float z = e.z < 0.05f ? 0.05f : e.z; // near plane
 		float inv = (1.0f / z) * zoom;
 		nx = (e.x * inv) / aspect;
-		ny = e.y * inv;
+		ny = -(e.y * inv); // OpenGL Y-up vs TFX view Y
 		// Map depth so nearer geometry wins; keep a usable range for typical distances.
 		nz = 1.0f - (1.0f / (1.0f + z * 0.01f));
 	}
@@ -45,6 +46,7 @@ GLES2Rasterizer::GLES2Rasterizer(libTFX::FileSystem const &, SDL_Window * window
 	, myProgram(0), myVbo(0), myReady(false), myNight(false), myCount(0)
 {
 	myTexColor[0]=myTexColor[1]=myTexColor[2]=myTexColor[3]=1.f;
+	// Default greyscale; overwritten if a .col palette is found in the game data.
 	for (UnsignedInt i=0;i<256;++i) {
 		float v=i/255.f; myPalette[i][0]=v; myPalette[i][1]=v; myPalette[i][2]=v;
 	}
@@ -52,6 +54,7 @@ GLES2Rasterizer::GLES2Rasterizer(libTFX::FileSystem const &, SDL_Window * window
 	myPalette[2][0]=0; myPalette[2][1]=1; myPalette[2][2]=0;
 	myPalette[3][0]=0; myPalette[3][1]=0; myPalette[3][2]=1;
 	myPalette[15][0]=1; myPalette[15][1]=1; myPalette[15][2]=1;
+	loadPaletteFrom(files);
 
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
 	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 2);
@@ -90,6 +93,40 @@ void GLES2Rasterizer::ensureProgram() {
 	glDeleteShader(vs); glDeleteShader(fs);
 	glGenBuffers(1,&myVbo);
 	myReady=true;
+}
+
+void GLES2Rasterizer::loadPaletteFrom(libTFX::FileSystem const & files) {
+	// Prefer EF2000 / TAW daytime palette paths; channels in .col are 6-bit (0..63).
+	static char const * const candidates[] = {
+		"colours\\1400pal.col",
+		"colours\\1200pal.col",
+		"colours\\1000pal.col",
+		"colours\\0800pal.col",
+		"colours\\efa.col",
+		"colours\\palette.col",
+		"colours\\std.col",
+		"mp_col\\1400pal.col",
+		nullptr
+	};
+	for (int c = 0; candidates[c]; ++c) {
+		try {
+			auto const data = files[candidates[c]];
+			if (lengthOf(data) < 768u) continue;
+			auto const * rgb = reinterpret_cast<libTFX::COL::RGB const *>(toBeginningOf(data));
+			for (UnsignedInt i = 0; i < 256; ++i) {
+				// Expand 6-bit TFX channels to 8-bit float
+				myPalette[i][0] = float(rgb[i].r) / 63.f;
+				myPalette[i][1] = float(rgb[i].g) / 63.f;
+				myPalette[i][2] = float(rgb[i].b) / 63.f;
+			}
+			out << "loaded palette " << candidates[c] << "\n";
+			return;
+		} catch (...) {
+			// try next
+		}
+	}
+	out << "warning: no .col palette found; using greyscale defaults\n"
+	       "  (extract colours\\*.col or keep did.dat in the working directory)\n";
 }
 
 void GLES2Rasterizer::colorFromPalette(UnsignedInt1B i, float &r, float &g, float &b) const {
@@ -153,7 +190,9 @@ void GLES2Rasterizer::beginPureRasterization(libTFX::ADF::TimeOfDay, bool nv, bo
 	myNight=nv; myCount=0;
 	SDL_GL_MakeCurrent(myWindow, static_cast<SDL_GLContext>(myGLContext));
 	glViewport(0,0,(GLsizei)myW,(GLsizei)myH);
-	glDisable(GL_DEPTH_TEST); glEnable(GL_BLEND);
+	glEnable(GL_DEPTH_TEST);
+	glDepthFunc(GL_LESS);
+	glEnable(GL_BLEND);
 	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 	if (nv) glClearColor(0,0.05f,0,1); else glClearColor(0.15f,0.2f,0.3f,1);
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
