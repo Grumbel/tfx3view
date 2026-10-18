@@ -97,15 +97,16 @@ namespace {
 				s.lastMouseY = e.motion.y;
 			} else if (s.rightDown) {
 				s.distance *= Math::raisedToPower(1.05f, (e.motion.y - s.lastMouseY) / 10.0f);
-				if (s.distance < 1.0f) s.distance = 1.0f;
+				if (s.distance < 0.1f) s.distance = 0.1f;
+				if (s.distance > 1.0e6f) s.distance = 1.0e6f;
 				s.lastMouseX = e.motion.x;
 				s.lastMouseY = e.motion.y;
 			}
 			break;
 		case SDL_MOUSEWHEEL:
-			s.zoom *= (e.wheel.y > 0) ? 1.1f : (1.0f / 1.1f);
-			if (s.zoom < 0.05f) s.zoom = 0.05f;
-			if (s.zoom > 20.0f) s.zoom = 20.0f;
+			s.zoom *= (e.wheel.y > 0) ? 1.15f : (1.0f / 1.15f);
+			if (s.zoom < 0.01f) s.zoom = 0.01f;
+			if (s.zoom > 500.0f) s.zoom = 500.0f;
 			break;
 		case SDL_WINDOWEVENT:
 			if (e.window.event == SDL_WINDOWEVENT_SIZE_CHANGED ||
@@ -188,7 +189,8 @@ SignedInt main(int argc, char ** argv) {
 		ThreeView::GLES2Rasterizer rasterizer(files, window, 0, 0);
 
 		ViewerState state;
-		state.distance = float(maximumOf(1u, shape.logicalRadius() + shape.logicalRadius() / 2u));
+		// 3× radius leaves room to orbit; floor of 8 avoids starting inside tiny shapes.
+		state.distance = float(maximumOf(8u, shape.logicalRadius() * 3u));
 		state.parameterUsageFlags = shape.computeParameterUsage();
 		while (Number(state.currentParameterSelection) < capacityOf(state.parameters.parameters)) {
 			if (0u != (state.parameterUsageFlags & (1u << state.currentParameterSelection))) {

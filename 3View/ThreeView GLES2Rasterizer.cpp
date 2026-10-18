@@ -26,13 +26,16 @@ namespace {
 		glCompileShader(s);
 		return s;
 	}
+	// TFX view space: +Z is in front of the camera (see libTFX text culling: skip if z <= 0).
+	// Map eye-space point to GLES NDC with a simple perspective divide.
 	void project(Math::Point<float,3> const & e, float zoom, float aspect,
 	             float & nx, float & ny, float & nz) {
-		float z = e.z > -0.01f ? -0.01f : e.z;
-		float inv = (-1.0f / z) * zoom;
-		nx = e.x * inv / aspect;
+		float z = e.z < 0.05f ? 0.05f : e.z; // near plane
+		float inv = (1.0f / z) * zoom;
+		nx = (e.x * inv) / aspect;
 		ny = e.y * inv;
-		nz = e.z * 0.001f;
+		// Map depth so nearer geometry wins; keep a usable range for typical distances.
+		nz = 1.0f - (1.0f / (1.0f + z * 0.01f));
 	}
 }
 
@@ -61,6 +64,10 @@ GLES2Rasterizer::GLES2Rasterizer(libTFX::FileSystem const &, SDL_Window * window
 	int w=0,h=0; SDL_GL_GetDrawableSize(myWindow,&w,&h);
 	myW = w>0?w:800; myH = h>0?h:600;
 	glViewport(0,0,(GLsizei)myW,(GLsizei)myH);
+	glEnable(GL_DEPTH_TEST);
+	glDepthFunc(GL_LESS);
+	glEnable(GL_BLEND);
+	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 	ensureProgram();
 	out << "GLES2 rasterizer ready\n";
 }
@@ -149,7 +156,7 @@ void GLES2Rasterizer::beginPureRasterization(libTFX::ADF::TimeOfDay, bool nv, bo
 	glDisable(GL_DEPTH_TEST); glEnable(GL_BLEND);
 	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 	if (nv) glClearColor(0,0.05f,0,1); else glClearColor(0.15f,0.2f,0.3f,1);
-	glClear(GL_COLOR_BUFFER_BIT);
+	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 }
 void GLES2Rasterizer::switchToScenarioRasterization(float){}
 void GLES2Rasterizer::nextShape(){ flushTriangles(); }
