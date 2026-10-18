@@ -1,6 +1,6 @@
 #include "Math.hpp"
 
-#include "internal/Visual C++ intrinsics.hpp" // '_mm_sqrt_ss()', …
+#include "internal/Visual C++ intrinsics.hpp" // '_mm_sqrt_ss()',ï¿½ï¿½
 
 
 // Visual C++ intrinsic functions. On Clang and GCC, the '__builtin_' counterparts are used, so no declaration is required.
@@ -121,9 +121,9 @@ namespace Math {
 		//	return 0 != _finite(value);
 
 		// Homebrew:
-		//	— If the number is infinite, then the exponent is all ones and the significand is zero.
-		//	— If the number is Not a Number, then the exponent is all ones and the significand is non-zero.
-		//	— The sign bit has no effect on the result and is omitted.
+		//	ï¿½ï¿½If the number is infinite, then the exponent is all ones and the significand is zero.
+		//	ï¿½ï¿½If the number is Not a Number, then the exponent is all ones and the significand is non-zero.
+		//	ï¿½ï¿½The sign bit has no effect on the result and is omitted.
 		// Fast with Visual C++; with GCC, you might want to use 'union' instead of 'reinterpret_cast' because of strict
 		//	aliasing rules.
 		return BinaryFloat4B::exponentMask > (reinterpret_cast<UnsignedInt4B const &>(value) & (BinaryFloat4B::exponentMask | BinaryFloat4B::fractionMask));
@@ -139,10 +139,10 @@ namespace Math {
 		float const value
 	) {
 #		if defined COMPILED_BY_VISUAL_CPP
-			// • Copy the value to an XMM register using '_mm_set_ss()'.
-			// • Create the mask { 0x7FFFFFFF 0x7FFFFFFF 0x7FFFFFFF 0x7FFFFFFF }. This is static data. Consider endianness.
-			// • Compute the absolute using '_mm_and_ps()'.
-			// • Extract the result using '_mm_cvtss_f32()'.
+			// ï¿½ï¿½Copy the value to an XMM register using '_mm_set_ss()'.
+			// ï¿½ï¿½Create the mask { 0x7FFFFFFF 0x7FFFFFFF 0x7FFFFFFF 0x7FFFFFFF }. This is static data. Consider endianness.
+			// ï¿½ï¿½Compute the absolute using '_mm_and_ps()'.
+			// ï¿½ï¿½Extract the result using '_mm_cvtss_f32()'.
 			static __m128i const mask = {
 				0xFF, 0xFF, 0xFF, 0x7F,
 				0xFF, 0xFF, 0xFF, 0x7F,
@@ -150,7 +150,7 @@ namespace Math {
 				0xFF, 0xFF, 0xFF, 0x7F
 			};
 			return _mm_cvtss_f32(_mm_and_ps(_mm_set_ss(value), reinterpret_cast<__m128 const &>(mask)));
-#		elif defined COMPILED_BY_CLANG
+#		elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 			return __builtin_fabsf(value);
 #		else
 #			error TODO
@@ -160,16 +160,16 @@ namespace Math {
 		double const value
 	) {
 #		if defined COMPILED_BY_VISUAL_CPP
-			// • Copy the value to an XMM register using '_mm_set_sd()'.
-			// • Create the mask { 0x7FFFFFFFFFFFFFFF 0x7FFFFFFFFFFFFFFF }. This is static data. Consider endianness.
-			// • Compute the absolute using '_mm_and_pd()'.
-			// • Extract the result using '_mm_cvtsd_f64()'.
+			// ï¿½ï¿½Copy the value to an XMM register using '_mm_set_sd()'.
+			// ï¿½ï¿½Create the mask { 0x7FFFFFFFFFFFFFFF 0x7FFFFFFFFFFFFFFF }. This is static data. Consider endianness.
+			// ï¿½ï¿½Compute the absolute using '_mm_and_pd()'.
+			// ï¿½ï¿½Extract the result using '_mm_cvtsd_f64()'.
 			static __m128i const mask = {
 				0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F,
 				0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0x7F
 			};
 			return _mm_cvtsd_f64(_mm_and_pd(_mm_set_sd(value), reinterpret_cast<__m128d const &>(mask)));
-#		elif defined COMPILED_BY_CLANG
+#		elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 			return __builtin_fabs(value);
 #		else
 #			error TODO
@@ -178,25 +178,25 @@ namespace Math {
 	UnsignedInt1B absoluteOf(
 		SignedInt1B const value
 	) {
-		// See Sean Eron Anderson — "Bit Twiddling Hacks", "Compute the integer absolute value (abs) without branching".
+		// See Sean Eron Andersonï¿½ï¿½ "Bit Twiddling Hacks", "Compute the integer absolute value (abs) without branching".
 		return (value + (value >> 7)) ^ (value >> 7);
 	}
 	UnsignedInt2B absoluteOf(
 		SignedInt2B const value
 	) {
-		// See Sean Eron Anderson — "Bit Twiddling Hacks", "Compute the integer absolute value (abs) without branching".
+		// See Sean Eron Andersonï¿½ï¿½ "Bit Twiddling Hacks", "Compute the integer absolute value (abs) without branching".
 		return (value + (value >> 15)) ^ (value >> 15);
 	}
 	UnsignedInt4B absoluteOf(
 		SignedInt4B const value
 	) {
-		// See Sean Eron Anderson — "Bit Twiddling Hacks", "Compute the integer absolute value (abs) without branching".
+		// See Sean Eron Andersonï¿½ï¿½ "Bit Twiddling Hacks", "Compute the integer absolute value (abs) without branching".
 		return (value + (value >> 31)) ^ (value >> 31);
 	}
 	UnsignedInt8B absoluteOf(
 		SignedInt8B const value
 	) {
-		// See Sean Eron Anderson — "Bit Twiddling Hacks", "Compute the integer absolute value (abs) without branching".
+		// See Sean Eron Andersonï¿½ï¿½ "Bit Twiddling Hacks", "Compute the integer absolute value (abs) without branching".
 		return (value + (value >> 63)) ^ (value >> 63);
 	}
 
@@ -249,7 +249,7 @@ namespace Math {
 	) {
 #		if defined COMPILED_BY_VISUAL_CPP
 			return float(log(value)); // TODO
-#		elif defined COMPILED_BY_CLANG
+#		elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 			return __builtin_logf(value);
 #		else
 #			error TODO
@@ -260,7 +260,7 @@ namespace Math {
 	) {
 #		if defined COMPILED_BY_VISUAL_CPP
 			return log(value);
-#		elif defined COMPILED_BY_CLANG
+#		elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 			return __builtin_log(value);
 #		else
 #			error TODO
@@ -277,9 +277,9 @@ namespace Math {
 		double value
 	) {
 #		if defined COMPILED_BY_VISUAL_CPP
-			return log(value) / 0.69314718055994530941723212145818; // log2(x) = logN(x) ÷ logN(2)
-#		elif defined COMPILED_BY_CLANG
-			return __builtin_log(value) / 0.69314718055994530941723212145818; // log2(x) = logN(x) ÷ logN(2)
+			return log(value) / 0.69314718055994530941723212145818; // log2(x) = logN(x) ï¿½ logN(2)
+#		elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
+			return __builtin_log(value) / 0.69314718055994530941723212145818; // log2(x) = logN(x) ï¿½ logN(2)
 #		else
 #			error TODO
 #		endif
@@ -292,7 +292,7 @@ namespace Math {
 	) {
 #		if defined COMPILED_BY_VISUAL_CPP
 			return float(pow(base, exponent)); // TODO
-#		elif defined COMPILED_BY_CLANG
+#		elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 			return __builtin_powf(base, exponent);
 #		else
 #			error TODO
@@ -304,7 +304,7 @@ namespace Math {
 	) {
 #		if defined COMPILED_BY_VISUAL_CPP
 			return pow(base, exponent);
-#		elif defined COMPILED_BY_CLANG
+#		elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 			return __builtin_pow(base, exponent);
 #		else
 #			error TODO
@@ -317,7 +317,7 @@ namespace Math {
 	) {
 #		if defined COMPILED_BY_VISUAL_CPP
 			return float(exp(exponent)); // TODO
-#		elif defined COMPILED_BY_CLANG
+#		elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 			return __builtin_expf(exponent);
 #		else
 #			error TODO
@@ -328,7 +328,7 @@ namespace Math {
 	) {
 #		if defined COMPILED_BY_VISUAL_CPP
 			return exp(exponent);
-#		elif defined COMPILED_BY_CLANG
+#		elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 			return __builtin_exp(exponent);
 #		else
 #			error TODO
@@ -382,7 +382,7 @@ namespace Math {
 	UnsignedInt2B squared(
 		SignedInt1B const value
 	) {
-		// 2^8 • 2^8 == 2^16. Therefore, the operands must be converted to 16-bit numbers. The result of the multiplication is
+		// 2^8 ï¿½ 2^8 == 2^16. Therefore, the operands must be converted to 16-bit numbers. The result of the multiplication is
 		//	always unsigned.
 		return UnsignedInt2B(SignedInt2B(value) * SignedInt2B(value));
 	}
@@ -412,11 +412,11 @@ namespace Math {
 		float const & value // pass by reference: saves one useless 'xorps'
 	) {
 #		if defined COMPILED_BY_VISUAL_CPP
-			// • Copy the value to an XMM register using '_mm_set_ss()'.
-			// • Compute the square root using '_mm_sqrt_ss()'.
-			// • Extract the result using '_mm_cvtss_f32()'.
+			// ï¿½ï¿½Copy the value to an XMM register using '_mm_set_ss()'.
+			// ï¿½ï¿½Compute the square root using '_mm_sqrt_ss()'.
+			// ï¿½ï¿½Extract the result using '_mm_cvtss_f32()'.
 			return _mm_cvtss_f32(_mm_sqrt_ss(_mm_set_ss(value)));
-#		elif defined COMPILED_BY_CLANG
+#		elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 			// TODO: Really correct?
 			__m128 const v = { 0.0f, 0.0f, 0.0f, value };
 			return __builtin_ia32_sqrtss(v)[3];
@@ -428,12 +428,12 @@ namespace Math {
 		double const & value // pass by reference: saves one useless 'xorpd'
 	) {
 #		if defined COMPILED_BY_VISUAL_CPP
-			// • Copy the value to an XMM register using '_mm_set_sd()'.
-			// • A second register is required to pass a dummy value. Use 'mm_setzero_pd()' to zero it, breaking dependencies.
-			// • Compute the square root using '_mm_sqrt_sd()'.
-			// • Extract the result using '_mm_cvtsd_f64()'.
+			// ï¿½ï¿½Copy the value to an XMM register using '_mm_set_sd()'.
+			// ï¿½ï¿½A second register is required to pass a dummy value. Use 'mm_setzero_pd()' to zero it, breaking dependencies.
+			// ï¿½ï¿½Compute the square root using '_mm_sqrt_sd()'.
+			// ï¿½ï¿½Extract the result using '_mm_cvtsd_f64()'.
 			return _mm_cvtsd_f64(_mm_sqrt_sd(_mm_setzero_pd(), _mm_set_sd(value)));
-#		elif defined COMPILED_BY_CLANG
+#		elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 			// TODO: Really correct?
 			__m128d const v = { 0.0, value };
 			return __builtin_ia32_sqrtsd(v)[1];
@@ -447,7 +447,7 @@ namespace Math {
 		float const degrees
 	) {
 		Angle const result = {
-			UnsignedInt4B(0.5f + degrees * 11930464.711111111111111111111111f) // degrees ÷ 360 × 2³²
+			UnsignedInt4B(0.5f + degrees * 11930464.711111111111111111111111f) // degrees ï¿½ 360 ï¿½ 2ï¿½ï¿½
 		};
 		return result;
 	}
@@ -455,7 +455,7 @@ namespace Math {
 		double const degrees
 	) {
 		Angle const result = {
-			UnsignedInt4B(0.5 + degrees * 11930464.711111111111111111111111) // degrees ÷ 360 × 2³²
+			UnsignedInt4B(0.5 + degrees * 11930464.711111111111111111111111) // degrees ï¿½ 360 ï¿½ 2ï¿½ï¿½
 		};
 		return result;
 	}
@@ -465,7 +465,7 @@ namespace Math {
 		float const radians
 	) {
 		Angle const result = {
-			UnsignedInt4B(0.5f + radians * 683565275.57643158978229477811035f) // radians ÷ 2 ÷ pi × 2³²
+			UnsignedInt4B(0.5f + radians * 683565275.57643158978229477811035f) // radians ï¿½ 2 ï¿½ pi ï¿½ 2ï¿½ï¿½
 		};
 		return result;
 	}
@@ -473,7 +473,7 @@ namespace Math {
 		double const radians
 	) {
 		Angle const result = {
-			UnsignedInt4B(0.5 + radians * 683565275.57643158978229477811035) // radians ÷ 2 ÷ pi × 2³²
+			UnsignedInt4B(0.5 + radians * 683565275.57643158978229477811035) // radians ï¿½ 2 ï¿½ pi ï¿½ 2ï¿½ï¿½
 		};
 		return result;
 	}
@@ -491,9 +491,9 @@ namespace Math {
 		Angle const & angle
 	) {
 		// The correct conversion would be
-		//		rounded(angle / 2³² * 360)
+		//		rounded(angle / 2ï¿½ï¿½ * 360)
 		//	or
-		//		rounded(angle / 11930464.7111…)
+		//		rounded(angle / 11930464.7111ï¿½)
 		// The costly integer-float-integer roundtrip can be saved if the divisor is directly rounded to the nearest integer. In
 		//	this case, the maximal error is about the 100,000th of a degree, which is perfectly tolerable.
 		return (angle.unorm + (11930465u / 2u)) / 11930465u;
@@ -503,7 +503,7 @@ namespace Math {
 	double toRadians(
 		Angle const & angle
 	) {
-		return double(SignedInt4B(angle.unorm)) * 1.4629180792671596810513378043098e-9; // • pi ÷ 2³¹
+		return double(SignedInt4B(angle.unorm)) * 1.4629180792671596810513378043098e-9; // ï¿½ pi ï¿½ 2ï¿½ï¿½
 	}
 
 	// Computes the sine of the given angle.
@@ -512,7 +512,7 @@ namespace Math {
 	) {
 #		if defined COMPILED_BY_VISUAL_CPP
 			return float(sin(angle)); // TODO
-#		elif defined COMPILED_BY_CLANG
+#		elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 			return __builtin_sinf(angle);
 #		else
 #			error TODO
@@ -523,7 +523,7 @@ namespace Math {
 	) {
 #		if defined COMPILED_BY_VISUAL_CPP
 			return sin(angle);
-#		elif defined COMPILED_BY_CLANG
+#		elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 			return __builtin_sin(angle);
 #		else
 #			error TODO
@@ -536,7 +536,7 @@ namespace Math {
 	) {
 #		if defined COMPILED_BY_VISUAL_CPP
 			return float(cos(angle)); // TODO
-#		elif defined COMPILED_BY_CLANG
+#		elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 			return __builtin_cosf(angle);
 #		else
 #			error TODO
@@ -547,7 +547,7 @@ namespace Math {
 	) {
 #		if defined COMPILED_BY_VISUAL_CPP
 			return cos(angle);
-#		elif defined COMPILED_BY_CLANG
+#		elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 			return __builtin_cos(angle);
 #		else
 #			error TODO
@@ -574,11 +574,11 @@ namespace Math {
 		return result;
 	}
 	CosineAndSine<float> const cosineAndSineOf(
-		Angle angle // pass by value: 4 % faster
+		Angle angle // pass by value: 4ï¿½% faster
 	) {
 		CosineAndSine<float> result;
 
-		// Start with a sine approximation. This is more efficient than a cosine approximation — cosine is all positive over
+		// Start with a sine approximation. This is more efficient than a cosine approximationï¿½ï¿½ cosine is all positive over
 		//	[-pi/2, +pi/2], so the approximation would need to be negated after range reduction. Since sine is negative for
 		//	[-pi/2, 0] and positive for [0, +pi/2], negative sectors can be computed without overhead.
 
@@ -604,11 +604,11 @@ namespace Math {
 		}
 
 		// We know the angle is in a certain small range. Before converting to a floating-point number, convert to a signed
-		//	integer — in contrast to an unsigned integer, these can be converted to floating-point in hardware.
+		//	integerï¿½ï¿½ in contrast to an unsigned integer, these can be converted to floating-point in hardware.
 		auto const sx = double(SignedInt4B(sinUNorm));
 		auto const cx = double(SignedInt4B(cosUNorm));
 
-		// When converting the angle to a floating-point number, one must multiply by (2 pi) / 2³². This multiplication can be
+		// When converting the angle to a floating-point number, one must multiply by (2 pi) / 2ï¿½ï¿½. This multiplication can be
 		//	saved by applying it to the constant factors.
 		// Gather all constants in the same memory block, which is aligned on a cache line boundary and does not exceed cache
 		//	line size. Since constants will always be read from read-only memory (even trivial ones like 1.0), this will make
@@ -658,7 +658,7 @@ namespace Math {
 		return result;
 
 		// The above code is actually perfect for vectorization, but for some reason I'm not aware of, this actually doubled the
-		//	function's execution time. Some day …
+		//	function's execution time. Some dayï¿½ï¿½
 		//		static __m128d const va0 = {  1.4629180792671596810513378043098e-9  ,  1.4629180792671596810513378043098e-9   };
 		//		static __m128d const va1 = { -5.218056424355326540518689143791e-28  , -5.218056424355326540518689143791e-28   };
 		//		static __m128d const va2 = {  5.5836577275526616254281114471759e-47 ,  5.5836577275526616254281114471759e-47  };
@@ -673,13 +673,13 @@ namespace Math {
 		//		} result;
 		//		auto const unsignedNormalized = _mm_set_epi32(0, 0, sinUNorm, cosUNorm);
 		//		auto const vx = _mm_cvtepi32_pd(unsignedNormalized);
-		//		auto const vx² = _mm_mul_pd(vx, vx);
-		//		auto const vx3 = _mm_mul_pd(vx², vx);
-		//		auto const vx4 = _mm_mul_pd(vx², vx²);
+		//		auto const vxï¿½ = _mm_mul_pd(vx, vx);
+		//		auto const vx3 = _mm_mul_pd(vxï¿½, vx);
+		//		auto const vx4 = _mm_mul_pd(vxï¿½, vxï¿½);
 		//		auto const vx8 = _mm_mul_pd(vx4, vx4);
 		//		auto const vx9 = _mm_mul_pd(vx8, vx);
-		//		auto const vA = _mm_mul_pd(vx3, _mm_add_pd(va1, _mm_mul_pd(vx², _mm_add_pd(va2, _mm_mul_pd(vx², va3)))));
-		//		auto const vB = _mm_add_pd(va4, _mm_mul_pd(vx², _mm_add_pd(va5, _mm_mul_pd(vx², va6))));
+		//		auto const vA = _mm_mul_pd(vx3, _mm_add_pd(va1, _mm_mul_pd(vxï¿½, _mm_add_pd(va2, _mm_mul_pd(vxï¿½, va3)))));
+		//		auto const vB = _mm_add_pd(va4, _mm_mul_pd(vxï¿½, _mm_add_pd(va5, _mm_mul_pd(vxï¿½, va6))));
 		//		auto const vC = _mm_mul_pd(va0, vx);
 		//		auto const resultAsDouble = _mm_add_pd(vA, _mm_add_pd(vC, _mm_mul_pd(vx9, vB)));
 		//		result.asSSERegister = _mm_cvtpd_ps(resultAsDouble);
@@ -693,7 +693,7 @@ namespace Math {
 	) {
 #		if defined COMPILED_BY_VISUAL_CPP
 			return float(tan(angle)); // TODO
-#		elif defined COMPILED_BY_CLANG
+#		elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 			return __builtin_tanf(angle);
 #		else
 #			error TODO
@@ -704,7 +704,7 @@ namespace Math {
 	) {
 #		if defined COMPILED_BY_VISUAL_CPP
 			return tan(angle);
-#		elif defined COMPILED_BY_CLANG
+#		elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 			return __builtin_tan(angle);
 #		else
 #			error TODO
@@ -714,50 +714,50 @@ namespace Math {
 		Angle angle
 	) {
 		// Tangent can be divided into four sectors:
-		//		• 0: [  0°,  45°[
-		//		• 1: [ 45°,  90°[
-		//		• 2: [ 90°, 135°[ (inversion of sector 1)
-		//		• 3: [135°, 180°[ (inversion of sector 0)
-		//	At 180°, the function repeats.
+		//		ï¿½ï¿½0: [  0ï¿½,  45ï¿½[
+		//		ï¿½ 1: [ 45ï¿½,  90ï¿½[
+		//		ï¿½ï¿½2: [ 90ï¿½, 135ï¿½[ (inversion of sector 1)
+		//		ï¿½ 3: [135ï¿½, 180ï¿½[ (inversion of sector 0)
+		//	At 180ï¿½, the function repeats.
 		// Since the angle is given as an unsigned normalized integer, and each sector is exactly the 8th of the overall range,
 		//	the sector can be determined from bits 30 and 29 (mask 0x60000000):
-		//		• 0x00000000: 0
-		//		• 0x20000000: 1
-		//		• 0x40000000: 2
-		//		• 0x60000000: 3
+		//		ï¿½ï¿½0x00000000: 0
+		//		ï¿½ï¿½0x20000000: 1
+		//		ï¿½ï¿½0x40000000: 2
+		//		ï¿½ï¿½0x60000000: 3
 		auto const sectorID = angle.unorm & 0x60000000;
 
-		// Modulate the range to 180° only AFTER the sector is determined. This will hopefully break any dependency of branching
+		// Modulate the range to 180ï¿½ only AFTER the sector is determined. This will hopefully break any dependency of branching
 		//	on modified angle, thus suppress mispredictions.
 		angle.unorm = angle.unorm & 0x7FFFFFFF;
 
-		// Sector 0 is computed via Green, Robin — "Faster Math Functions", pg. 15:
+		// Sector 0 is computed via Green, Robinï¿½ï¿½ "Faster Math Functions", pg. 15:
 		//
-		//					0.999999986 x - 0.0958010197 x³
-		//		tan(x) = ————————————————————————————————————
-		//				1 - 0.429135022 x² + 0.00971659383 x²²
+		//					0.999999986 x - 0.0958010197 xï¿½
+		//		tan(x) = ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+		//				1 - 0.429135022 xï¿½ + 0.00971659383 xï¿½ï¿½
 		//
 		// Sector 1 is computed by a similar term, but with numerator and denominator flipped after assigning
 		//
 		//		x = pi/2 - x
 		//
-		//				1 - 0.429135022 x² + 0.00971659383 x²²
-		//		tan(x) = ————————————————————————————————————
-		//					0.999999986 x - 0.0958010197 x³
+		//				1 - 0.429135022 xï¿½ + 0.00971659383 xï¿½ï¿½
+		//		tan(x) = ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+		//					0.999999986 x - 0.0958010197 xï¿½
 		//
 		// To save a few cycles, the polynomial is converted to Horner Form (although its full potential requires multiply-add
 		//	hardware):
 		//
-		//				   (-0.0958010197 x² + 0.999999986) x
-		//		tan(x) = ——————————————————————————————————————
-		//				(-0.00971659383 x² - 0.429135022) x² + 1
+		//				   (-0.0958010197 xï¿½ + 0.999999986) x
+		//		tan(x) = ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+		//				(-0.00971659383 xï¿½ - 0.429135022) xï¿½ + 1
 		//
-		// When converting the angle to a floating-point number, one must multiply by (2 pi) / 2³². This multiplication can be
+		// When converting the angle to a floating-point number, one must multiply by (2 pi) / 2ï¿½ï¿½. This multiplication can be
 		//	saved by applying it to the constant factors:
 		//
-		//				   (-2.9993707578799427148695747771533e-28 x² + 1.4629180587863065713111022695911e-9) x
-		//		tan(x) = ————————————————————————————————————————————————————————————————————————————————————————
-		//				(-4.4503490744640484968825016740227e-38 x² - 9.1840443709068308636681822066321e-19) x² + 1
+		//				   (-2.9993707578799427148695747771533e-28 xï¿½ + 1.4629180587863065713111022695911e-9) x
+		//		tan(x) = ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+		//				(-4.4503490744640484968825016740227e-38 xï¿½ - 9.1840443709068308636681822066321e-19) xï¿½ + 1
 		//
 		// Gather all constants in the same memory block, which is aligned on a cache line boundary and does not exceed cache
 		//	line size. Since constants will always be read from read-only memory (even trivial ones like 1.0), this will make
@@ -807,7 +807,7 @@ namespace Math {
 		assert("domain error", isWithin(-1.0f, sine, 1.0f));
 #		if defined COMPILED_BY_VISUAL_CPP
 			return float(asin(sine)); // TODO
-#		elif defined COMPILED_BY_CLANG
+#		elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 			return __builtin_asinf(sine);
 #		else
 #			error TODO
@@ -819,7 +819,7 @@ namespace Math {
 		assert("domain error", isWithin(-1.0, sine, 1.0));
 #		if defined COMPILED_BY_VISUAL_CPP
 			return asin(sine);
-#		elif defined COMPILED_BY_CLANG
+#		elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 			return __builtin_asin(sine);
 #		else
 #			error TODO
@@ -833,7 +833,7 @@ namespace Math {
 		assert("domain error", isWithin(-1.0f, cosine, 1.0f));
 #		if defined COMPILED_BY_VISUAL_CPP
 			return float(acos(cosine)); // TODO
-#		elif defined COMPILED_BY_CLANG
+#		elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 			return __builtin_acosf(cosine);
 #		else
 #			error TODO
@@ -845,7 +845,7 @@ namespace Math {
 		assert("domain error", isWithin(-1.0, cosine, 1.0));
 #		if defined COMPILED_BY_VISUAL_CPP
 			return acos(cosine);
-#		elif defined COMPILED_BY_CLANG
+#		elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 			return __builtin_acos(cosine);
 #		else
 #			error TODO
@@ -856,14 +856,14 @@ namespace Math {
 	Angle const arcusTangentOf(
 		float tangent
 	) {
-		// This code is copied from Jack Ganssle — "A Guide to Approximations". It should be accurate to about 13.7 decimal
+		// This code is copied from Jack Ganssleï¿½ï¿½ "A Guide to Approximations". It should be accurate to about 13.7 decimal
 		//	digits; quick tests revealed an accuracy of 0.34 ULPs.
 		Angle result;
 
 		// 1st step of range reduction: sgn(atan(x)) == sgn(x), so:
-		//	• store the sign of the input;
-		//	• compute the absolute value; and
-		//	• restore the sign after the approximation
+		//	ï¿½ï¿½store the sign of the input;
+		//	ï¿½ï¿½compute the absolute value; and
+		//	ï¿½ï¿½restore the sign after the approximation
 		// The input will then be in the range of [0, ).
 		// TODO: These three steps can be performed perfectly in one cycle each via SSE2 bitwise operations.
 		bool const wasSigned = 0.0f > tangent;
@@ -878,7 +878,7 @@ namespace Math {
 		bool wasReduced;
 		if(1.0f < tangent) {
 			wasInverted = true;
-			if(3.73205090f > tangent) { // 1 ÷ tan(pi/12)
+			if(3.73205090f > tangent) { // 1 ï¿½ tan(pi/12)
 				wasReduced = true;
 				x = (1.0 / double(tangent) - 0.57735026918962573) / (1.0 + 0.57735026918962573 / double(tangent)); // reduce to under tan(pi/12)
 			} else {
@@ -906,7 +906,7 @@ namespace Math {
 			result.unorm = result.unorm + 357913941u; // + pi/6
 		}
 		if(wasInverted) {
-			result.unorm = 0x40000000 - result.unorm; // pi/2 - x — correct for 1/x if we did that
+			result.unorm = 0x40000000 - result.unorm; // pi/2 - xï¿½ï¿½ correct for 1/x if we did that
 		}
 		if(wasSigned) {
 			result.unorm = 0x00000000 - result.unorm;
@@ -917,14 +917,14 @@ namespace Math {
 	Angle const arcusTangentOf(
 		double tangent
 	) {
-		// This code is copied from Jack Ganssle — "A Guide to Approximations". It should be accurate to about 13.7 decimal
+		// This code is copied from Jack Ganssleï¿½ï¿½ "A Guide to Approximations". It should be accurate to about 13.7 decimal
 		//	digits; quick tests revealed an accuracy of 0.34 ULPs.
 		Angle result;
 
 		// 1st step of range reduction: sgn(atan(x)) == sgn(x), so:
-		//	• store the sign of the input;
-		//	• compute the absolute value; and
-		//	• restore the sign after the approximation
+		//	ï¿½ï¿½store the sign of the input;
+		//	ï¿½ï¿½compute the absolute value; and
+		//	ï¿½ï¿½restore the sign after the approximation
 		// The input will then be in the range of [0, ).
 		// TODO: These three steps can be performed perfectly in one cycle each via SSE2 bitwise operations.
 		bool const wasSigned = 0.0 > tangent;
@@ -939,7 +939,7 @@ namespace Math {
 		bool wasReduced;
 		if(1.0f < tangent) {
 			wasInverted = true;
-			if(3.7320508075688772 > tangent) { // 1 ÷ tan(pi/12)
+			if(3.7320508075688772 > tangent) { // 1 ï¿½ tan(pi/12)
 				wasReduced = true;
 				x = (1.0 / tangent - 0.57735026918962573) / (1.0 + 0.57735026918962573 / tangent); // reduce to under tan(pi/12)
 			} else {
@@ -967,7 +967,7 @@ namespace Math {
 			result.unorm = result.unorm + 357913941u; // + pi/6
 		}
 		if(wasInverted) {
-			result.unorm = 0x40000000 - result.unorm; // pi/2 - x — correct for 1/x if we did that
+			result.unorm = 0x40000000 - result.unorm; // pi/2 - xï¿½ï¿½ correct for 1/x if we did that
 		}
 		if(wasSigned) {
 			result.unorm = 0x00000000 - result.unorm;
@@ -1027,7 +1027,7 @@ namespace Math {
 		assert("domain error", 0.0 != x || 0.0 != y);
 #		if defined COMPILED_BY_VISUAL_CPP
 			return atan2(y, x);
-#		elif defined COMPILED_BY_CLANG
+#		elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 			return __builtin_atan2(y, x);
 #		else
 #			error TODO
@@ -1042,13 +1042,13 @@ namespace Math {
 		Angle const & upDown,
 		Angle const & leftRight
 	) {
-		//		1) rotate about the Y axis by -leftRight
-		//		2) rotate about the X axis by -upDown
-		// Consider that for quaternions, a•b means first rotating by 'b', then rotating by 'a'. So, the order has to be
+		//		1)ï¿½rotate about the Y axis by -leftRight
+		//		2)ï¿½rotate about the X axis by -upDown
+		// Consider that for quaternions, aï¿½b means first rotating by 'b', then rotating by 'a'. So, the order has to be
 		//	flipped, but the angles remain negated:
 		//
 		//		cos(x/2)	cos(y/2)
-		//		sin(x/2)  •	   0
+		//		sin(x/2)  ï¿½	   0
 		//		   0		sin(y/2)
 		//		   0		   0
 		//
@@ -1270,20 +1270,20 @@ namespace Math {
 			Angle const yawAngle
 		) {
 			//		cos(r) -sin(r) 0		1	 0		 0			cos(p) 0 sin(p)
-			//		sin(r) cos(r)  0	×	0  cos(y) -sin(y)	×	   0   1   0
+			//		sin(r) cos(r)  0	ï¿½	0  cos(y) -sin(y)	ï¿½	   0   1   0
 			//		  0		 0	   1		0  sin(y) cos(y)	   -sin(p) 0 cos(p)
 			// equals
-			//		cos(r)	-sin(r) × cos(y)   -sin(r) × -sin(y)			cos(p) 0 sin(p)
-			//		sin(r)	 cos(r) × cos(y)	cos(r) × -sin(y)		×	   0   1   0
+			//		cos(r)	-sin(r) ï¿½ cos(y)   -sin(r) ï¿½ -sin(y)			cos(p) 0 sin(p)
+			//		sin(r)	 cos(r) ï¿½ cos(y)	cos(r) ï¿½ -sin(y)		ï¿½	   0   1   0
 			//		  0				  sin(y)			  cos(y)		   -sin(p) 0 cos(p)
 			// equals
-			//		cos(r) × cos(p) +-sin(r) × -sin(y) × -sin(p)   -sin(r) × cos(y)   cos(r) × sin(p) +-sin(r) × -sin(y) × cos(p)
-			//		sin(r) × cos(p) + cos(r) × -sin(y) × -sin(p)	cos(r) × cos(y)   sin(r) × sin(p) + cos(r) × -sin(y) × cos(p)
-			//									cos(y) × -sin(p)			 sin(y)								  cos(y) × cos(p)
+			//		cos(r) ï¿½ cos(p) +-sin(r) ï¿½ -sin(y) ï¿½ -sin(p)   -sin(r) ï¿½ cos(y)   cos(r) ï¿½ sin(p) +-sin(r) ï¿½ -sin(y) ï¿½ cos(p)
+			//		sin(r) ï¿½ cos(p) + cos(r) ï¿½ -sin(y) ï¿½ -sin(p)	cos(r) ï¿½ cos(y)   sin(r) ï¿½ sin(p) + cos(r) ï¿½ -sin(y) ï¿½ cos(p)
+			//									cos(y) ï¿½ -sin(p)			 sin(y)								  cos(y) ï¿½ cos(p)
 			// simplified to
-			//		cos(r) × cos(p) - sin(r) × sin(y) × sin(p)	 -sin(r) × cos(y)	 cos(r) × sin(p) + sin(r) × sin(y) × cos(p)
-			//		sin(r) × cos(p) + cos(r) × sin(y) × sin(p)	  cos(r) × cos(y)	 sin(r) × sin(p) - cos(r) × sin(y) × cos(p)
-			//								   cos(y) × -sin(p)			   sin(y)								cos(y) × cos(p)
+			//		cos(r) ï¿½ cos(p) - sin(r) ï¿½ sin(y) ï¿½ sin(p)	 -sin(r) ï¿½ cos(y)	 cos(r) ï¿½ sin(p) + sin(r) ï¿½ sin(y) ï¿½ cos(p)
+			//		sin(r) ï¿½ cos(p) + cos(r) ï¿½ sin(y) ï¿½ sin(p)	  cos(r) ï¿½ cos(y)	 sin(r) ï¿½ sin(p) - cos(r) ï¿½ sin(y) ï¿½ cos(p)
+			//								   cos(y) ï¿½ -sin(p)			   sin(y)								cos(y) ï¿½ cos(p)
 			auto const roll	 = cosineAndSineOf(rollAngle);
 			auto const pitch = cosineAndSineOf(pitchAngle);
 			auto const yaw	 = cosineAndSineOf(yawAngle);

@@ -63,7 +63,7 @@ ASCIIStreamWriter & operator << (
 ) {
 #	if defined COMPILED_BY_VISUAL_CPP
 		stream.append(range(toZeroTerminatedString, strlen(toZeroTerminatedString)));
-#	elif defined COMPILED_BY_CLANG
+#	elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 		stream.append(range(toZeroTerminatedString, __builtin_strlen(toZeroTerminatedString)));
 #	else
 #		error TODO
@@ -199,7 +199,11 @@ ASCIIStreamWriter & operator << (
 // Using a static, non-inline function to throw guarantees minimal overhead at normal execution, at the cost of few additional
 //	cycles if an exception is actually thrown.
 // static // instance-independent
+#if defined(COMPILED_BY_VISUAL_CPP)
 __declspec(noinline noreturn)
+#elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
+__attribute__((noinline, noreturn))
+#endif
 void Exception::raise(
 	ASCIICharacter const * const toErrorAsZeroTerminatedString
 ) {
@@ -207,4 +211,12 @@ void Exception::raise(
 
 	errors << toErrorAsZeroTerminatedString << '\n';
 	throw Exception();
+}
+
+
+ASCIIStreamWriter & operator << (ASCIIStreamWriter & stream, long number) {
+	return stream << static_cast<SignedInt8B>(number);
+}
+ASCIIStreamWriter & operator << (ASCIIStreamWriter & stream, unsigned long number) {
+	return stream << static_cast<UnsignedInt8B>(number);
 }

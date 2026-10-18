@@ -12,7 +12,7 @@
           version = "0.1.0";
           src = ./.;
           nativeBuildInputs = with pkgs; [ cmake pkg-config ];
-          buildInputs = with pkgs; [ sdl2 libGL libglvnd ];
+          buildInputs = with pkgs; [ SDL2 libGL libglvnd ];
           cmakeFlags = [ "-DTFX3VIEW_BUILD_3VIEW=ON" ];
           meta = with pkgs.lib; {
             description = "Viewer for DID TFX/EF2000/ADF/TAW .3 shape files (Linux SDL/GLES2)";

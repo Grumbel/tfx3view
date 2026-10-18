@@ -1,7 +1,13 @@
 #include "Text.hpp"
 
-// TODO!
+#if defined(COMPILED_BY_VISUAL_CPP)
 extern "C" SignedInt4B __cdecl _gcvt_s(ASCIICharacter *, Number, double, SignedInt4B);
+#else
+#include <cstdio>
+static inline void portable_gcvt(ASCIICharacter * dest, Number destSize, double value, SignedInt4B precision) {
+	std::snprintf(dest, destSize, "%.*g", int(precision), value);
+}
+#endif
 
 // Visual C++ intrinsic functions. On Clang and GCC, the '__builtin_' counterparts are used, so no declaration is required.
 #if defined COMPILED_BY_VISUAL_CPP
@@ -22,7 +28,7 @@ namespace Text {
 	) {
 #		if defined COMPILED_BY_VISUAL_CPP
 			return strlen(toZeroTerminatedASCIIString);
-#		elif defined COMPILED_BY_CLANG
+#		elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 			return __builtin_strlen(toZeroTerminatedASCIIString);
 #		else
 #			error TODO
@@ -33,7 +39,7 @@ namespace Text {
 	) {
 
 		auto toCharacter = toZeroTerminatedUTF16String;
-		while(L'\0' != *toCharacter) {
+		while(UTF16Unit(0) != *toCharacter) {
 			++toCharacter;
 		}
 
@@ -50,7 +56,7 @@ namespace Text {
 				toZeroTerminatedASCIIString,
 				toZeroTerminatedASCIIString + strlen(toZeroTerminatedASCIIString)
 			};
-#		elif defined COMPILED_BY_CLANG
+#		elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 			Range<ASCIICharacter const> const result = {
 				toZeroTerminatedASCIIString,
 				toZeroTerminatedASCIIString + __builtin_strlen(toZeroTerminatedASCIIString)
@@ -81,7 +87,7 @@ namespace Text {
 				toZeroTerminatedASCIIString,
 				toZeroTerminatedASCIIString + strlen(toZeroTerminatedASCIIString)
 			};
-#		elif defined COMPILED_BY_CLANG
+#		elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 			Range<ASCIICharacter> const result = {
 				toZeroTerminatedASCIIString,
 				toZeroTerminatedASCIIString + __builtin_strlen(toZeroTerminatedASCIIString)
@@ -219,7 +225,7 @@ namespace Text {
 
 #		if defined COMPILED_BY_VISUAL_CPP
 			return 0 == memcmp(a.toBeginning, b.toBeginning, sizeOf(a));
-#		elif defined COMPILED_BY_CLANG
+#		elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 			return 0 == __builtin_memcmp(a.toBeginning, b.toBeginning, sizeOf(a));
 #		else
 #			error TODO
@@ -238,7 +244,7 @@ namespace Text {
 
 #		if defined COMPILED_BY_VISUAL_CPP
 			return 0 == memcmp(a.toBeginning, b.toBeginning, sizeOf(a));
-#		elif defined COMPILED_BY_CLANG
+#		elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 			return 0 == __builtin_memcmp(a.toBeginning, b.toBeginning, sizeOf(a));
 #		else
 #			error TODO
@@ -591,7 +597,11 @@ namespace Text {
 		double const	number,
 		ASCIICharacter	toDestination[349]
 	) {
+		#if defined(COMPILED_BY_VISUAL_CPP)
 		_gcvt_s(toDestination, 349, number, 6);
+#else
+		portable_gcvt(toDestination, 349, number, 6);
+#endif
 		return range(toDestination);
 	}
 
@@ -672,13 +682,13 @@ namespace Text {
 		}
 
 		// The floating-point number is read as a tuple:
-		//	• One bool determines the sign of the result.
+		//	ï¿½ï¿½One bool determines the sign of the result.
 		bool isPositive;
-		//	• One signed integer serves as decimal exponent. Since IEEE 754 binary64s have an exponent of 11 bits, up to 308
+		//	ï¿½ï¿½One signed integer serves as decimal exponent. Since IEEE 754 binary64s have an exponent of 11 bits, up to 308
 		//	  decimal digits are representable. One additional digit is required to round to zero or to infinity. Therefore, the
 		//	  exponent will be in the range of [-309, 309].
 		SignedInt exponent = 0;
-		//	• One unsigned integer serves as significand. Since IEEE 754 binary64s have a significand of 52+1 bits, up to 16
+		//	ï¿½ï¿½One unsigned integer serves as significand. Since IEEE 754 binary64s have a significand of 52+1 bits, up to 16
 		//	  decimal digits must be represetable and one additional digit is required for correct rounding; i.e. the
 		//	  significand is a 64-bit integer in the range of [0, 99999999999999999]. Any additional digits are ignored in the
 		//	  significand but considered in the exponent.
@@ -698,7 +708,7 @@ namespace Text {
 			return NaN;
 		}
 
-		// Read the number's integer part. Consider that digits before the decimal point are optional — ".1" would be a valid
+		// Read the number's integer part. Consider that digits before the decimal point are optionalï¿½ï¿½ ".1" would be a valid
 		//	number.
 		bool const hasDigitsBeforeDecimalPoint = isDecimalDigit(*string.toBeginning);
 		if(hasDigitsBeforeDecimalPoint) {

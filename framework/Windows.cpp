@@ -460,7 +460,7 @@ namespace Windows {
 	}
 
 	// Changes the window value of the 'GWLP_USERDATA' index. This function should be used only by the window class, see
-	//	The Old New Thing — "The bonus window bytes at GWLP_USERDATA".
+	//	The Old New Thingï¿½ï¿½ "The bonus window bytes at GWLP_USERDATA".
 	void setUserDataOf(
 		WinAPI::WindowHandle const	windowHandle,
 		SignedAddress const			newValue
@@ -475,7 +475,7 @@ namespace Windows {
 	}
 
 	// Retrieves the window value of the 'GWLP_USERDATA' index. This function should be used only by the window class, see
-	//	The Old New Thing — "The bonus window bytes at GWLP_USERDATA".
+	//	The Old New Thingï¿½ï¿½ "The bonus window bytes at GWLP_USERDATA".
 	SignedAddress getUserDataOf(
 		WinAPI::WindowHandle const windowHandle
 	) {
@@ -512,7 +512,7 @@ namespace Windows {
 
 	// Checks if messages for any windows are queued; processes them; and returns. If the application is asked to quit, 'false'
 	//	is returned, and 'true' otherwise.
-	// This function should be called even if an application creates only one window. See The Old New Thing — "The dangers of
+	// This function should be called even if an application creates only one window. See The Old New Thingï¿½ï¿½ "The dangers of
 	//	filtering window messages".
 	bool pollForWindowUpdates() {
 
@@ -528,7 +528,7 @@ namespace Windows {
 				return false;
 			}
 
-			// No need to call 'TranslateMessage()' — we don't use keyboard accelerators anyway.
+			// No need to call 'TranslateMessage()'ï¿½ï¿½ we don't use keyboard accelerators anyway.
 			DispatchMessageW(&currentMessage);
 		}
 
@@ -537,7 +537,7 @@ namespace Windows {
 
 	// Waits until a message for any window is queued; processes it; and returns. If the application is asked to quit, 'false'
 	//	is returned, and 'true' otherwise.
-	// This function should be called even if an application creates only one window. See The Old New Thing — "The dangers of
+	// This function should be called even if an application creates only one window. See The Old New Thingï¿½ï¿½ "The dangers of
 	//	filtering window messages".
 	bool waitForWindowUpdates() {
 
@@ -551,13 +551,13 @@ namespace Windows {
 
 		} else if(-1 == messageState) {
 
-			// This will never happen. See The Old New Thing — "When will GetMessage return -1?":
+			// This will never happen. See The Old New Thingï¿½ï¿½ "When will GetMessage return -1?":
 			//		"If your parameters are exactly
-			//			• a valid pointer to a valid MSG structure,
-			//			• a null window handle,
-			//			• no starting message range filter,
-			//			• no ending message range filter,
-			//		 then Get­Message will not fail with -1."
+			//			ï¿½ï¿½a valid pointer to a valid MSG structure,
+			//			ï¿½ï¿½a null window handle,
+			//			ï¿½ï¿½no starting message range filter,
+			//			ï¿½ï¿½no ending message range filter,
+			//		 then Getï¿½Message will not fail with -1."
 			// So let's just pretend nothing happened, except when there's a programmer around.
 #			if defined _DEBUG
 				UNREACHABLE;
@@ -567,7 +567,7 @@ namespace Windows {
 
 		} else {
 
-			// No need to call 'TranslateMessage()' — we don't use keyboard accelerators anyway.
+			// No need to call 'TranslateMessage()'ï¿½ï¿½ we don't use keyboard accelerators anyway.
 			DispatchMessageW(&currentMessage);
 			return true; // proceed
 
@@ -684,7 +684,7 @@ namespace Windows {
 	UnsignedInt8B cpuCounter() {
 #		if defined COMPILED_BY_VISUAL_CPP
 			return __rdtsc();
-#		elif defined COMPILED_BY_CLANG
+#		elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 			return __builtin_readcyclecounter();
 #		else
 #			error TODO
@@ -781,13 +781,13 @@ namespace Windows {
 	void waitForStdIn() {
 
 		// stdin can be acquired using Win32's 'GetStdHandle()'. The returned handle is not a duplicate, and therefore, it must
-		//	not be closed (see The Old New Thing — "What are the conventions for managing standard handles?").
+		//	not be closed (see The Old New Thingï¿½ï¿½ "What are the conventions for managing standard handles?").
 		auto const inputHandle = getStdin();
 
 		// 'WaitForSingleObject()' is useless here because it will also return for focus events or mouse movement. Instead,
 		//	'ReadFile()' is used, which returns on ENTER.
 		// Consider: The user might produce arbitrary input before hitting ENTER (even if he doesn't, ENTER will still produce
-		//	*two* characters — carriage return and line feed!). All of the input must be discarded, possibly in multiple calls
+		//	*two* charactersï¿½ï¿½ carriage return and line feed!). All of the input must be discarded, possibly in multiple calls
 		//	to 'ReadFile()', to not pollute console input of subsequent calls!
 		Byte buffer;
 		UnsignedInt4B numberOfBytesRead;
@@ -854,9 +854,9 @@ namespace Windows {
 			//		4) map the file to memory.
 			// There is no need to carry the handles through the rest of the program:
 			//
-			//		"To fully close a file mapping object, […] call the UnmapViewOfFile function and then […] the CloseHandle
+			//		"To fully close a file mapping object, [ï¿½] call the UnmapViewOfFile function and then [ï¿½] the CloseHandle
 			//		 function. These functions can be called in any order."
-			//			(MSDN — "CreateFileMappingNuma function (Windows)")
+			//			(MSDNï¿½ï¿½ "CreateFileMappingNuma function (Windows)")
 			//
 			// Therefore, once the file mapping object is created, the file is closed. Once the file is mapped, the file mapping
 			//	object is closed. (This will also save error handling code because in the case of an error, these objects needed

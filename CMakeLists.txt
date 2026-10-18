@@ -8,6 +8,11 @@ option(TFX3VIEW_BUILD_3VIEW "Build 3View (SDL/GLES2)" ON)
 
 if(UNIX AND NOT APPLE)
 	find_package(SDL2 REQUIRED)
+	# Nix may not export SDL2::SDL2; fall back to pkg-config variables.
+	if(NOT TARGET SDL2::SDL2)
+		find_package(PkgConfig REQUIRED)
+		pkg_check_modules(SDL2 REQUIRED sdl2)
+	endif()
 	find_library(GLESV2_LIBRARY GLESv2 REQUIRED)
 endif()
 
@@ -32,7 +37,11 @@ function(tfx3view_defs target)
 		${CMAKE_CURRENT_SOURCE_DIR}/3View
 	)
 	if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
-		target_compile_options(${target} PRIVATE -Wall -Wextra -Wno-unused-parameter -fexceptions)
+		target_compile_options(${target} PRIVATE
+			-Wall -Wextra -Wno-unused-parameter -fexceptions
+			-msse2
+			-Wno-error
+		)
 	endif()
 endfunction()
 

@@ -84,7 +84,7 @@
 
 	} // extern "C"
 
-#elif defined COMPILED_BY_CLANG
+#elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 
 	// A 16-byte (128-bit) vector of four IEEE 754 binary32s. Must be aligned to 16 octets (the declaration syntax implies
 	//	this).
@@ -94,7 +94,7 @@
 	typedef double __m128d __attribute__((vector_size(16)));
 
 	// A 16-byte (128-bit) vector of four integers. Must be aligned to 16 octets (the declaration syntax implies this).
-	typedef int __m128i __attribute((vector_size(16)));
+	typedef int __m128i __attribute__((vector_size(16)));
 
 	inline void __movsb(
 		UnsignedInt1B *			toDestination,

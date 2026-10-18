@@ -36,14 +36,14 @@ extern "C" {
 
 
 
-// Static inheritance is not checked by the compiler (though run-time inheritance is — oh the irony!), so we help ourselves with
+// Static inheritance is not checked by the compiler (though run-time inheritance isï¿½ï¿½ oh the irony!), so we help ourselves with
 //	some nasty macros.
 #if defined COMPILED_BY_VISUAL_CPP
 #	define STATIC_ASSERT_METHOD_EXISTS(className, methodName) \
 		__if_not_exists(className::methodName) { \
 			static_assert(false, #className" must implement "#methodName"()"); \
 		}
-#elif defined COMPILED_BY_CLANG
+#elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 #	define STATIC_ASSERT_METHOD_EXISTS(className, methodName) // TODO
 #else
 #	error TODO
@@ -55,12 +55,12 @@ namespace Windows {
 
 	namespace WindowConcepts {
 		// Any concept should offer:
-		//	• One or more 'static' functions to process messages of a certain type, in a 'protected' block. The functions should
+		//	ï¿½ï¿½One or more 'static' functions to process messages of a certain type, in a 'protected' block. The functions should
 		//	  be 'static' so there is no need to request a context if no functionality is implemented, avoiding needless global
 		//	  side-effects. They should be 'protected' so the user of the window cannot call them.
-		//	• Additional state information on the window, if requested. For example, a concept which tracks the mouse should
+		//	ï¿½ï¿½Additional state information on the window, if requested. For example, a concept which tracks the mouse should
 		//	  offer inspectors for the mouse position.
-		//	• Any members the concept requires internally, in a 'private' block.
+		//	ï¿½ï¿½Any members the concept requires internally, in a 'private' block.
 
 
 		// Nearly every dispatcher requires the context of the window. This function will look up the user data stored in the
@@ -98,11 +98,11 @@ namespace Windows {
 
 	// Base class for any window with custom context, i.e., for any window associated with class instances.
 	// This class is in charge of dispatching WinAPI messages to user code:
-	//	• It provides the WinAPI window class where each instance must be registered, and the according window procedure.
-	//	• It manages the user pointer in the WinAPI window, which connects the WinAPI handle to a C++ class instance.
-	//	• It dispatches incoming WinAPI messages to methods of the C++ class instance (and performs lightweight computation for
+	//	ï¿½ï¿½It provides the WinAPI window class where each instance must be registered, and the according window procedure.
+	//	ï¿½ï¿½It manages the user pointer in the WinAPI window, which connects the WinAPI handle to a C++ class instance.
+	//	ï¿½ï¿½It dispatches incoming WinAPI messages to methods of the C++ class instance (and performs lightweight computation for
 	//	  easier access to parameters).
-	//	• It updates the underlying, implementation-agnostic window interface according to the WinAPI messages it receives in
+	//	ï¿½ï¿½It updates the underlying, implementation-agnostic window interface according to the WinAPI messages it receives in
 	//	  its window procedure.
 	// In being a template, this dispatching can be solved at compile-time (by instantiating a template'd window procedure)
 	//	rather than at run-time (as in MFC).
@@ -221,7 +221,7 @@ namespace Windows {
 
 		// Any window belongs to a window class. The window class defines the logic associated with a window. It must be
 		//	registered before the first window of the class is being created, and it should be released before the creating
-		//	module is unloaded (see The Old New Thing — "Don't forget to unregister your window classes when your DLL shuts down
+		//	module is unloaded (see The Old New Thingï¿½ï¿½ "Don't forget to unregister your window classes when your DLL shuts down
 		//	dynamically").
 		// This class is instantiated only once: Statically in the window constructor. This will cause its constructor being run
 		//	once before the first window is created, and its destructor being run once when the module is unloaded.
@@ -233,11 +233,11 @@ namespace Windows {
 
 				static WinAPI::WindowClassExtended const classDescription = {
 					UnsignedInt4B(sizeof classDescription),					// cbSize
-					0,														// style — no specific style desired
+					0,														// styleï¿½ï¿½ no specific style desired
 					&windowProcedure,										// lpfnWndProc
 					0,														// cbClsExtra
 					0,														// cbWndExtra
-					reinterpret_cast<WinAPI::ModuleHandle>(&__ImageBase),	// hInstance — this module's handle
+					reinterpret_cast<WinAPI::ModuleHandle>(&__ImageBase),	// hInstanceï¿½ï¿½ this module's handle
 					nullptr,												// hIcon
 					nullptr,												// hCursor
 					nullptr,												// hbrBackground
@@ -247,7 +247,7 @@ namespace Windows {
 				};
 
 				// The 'ATOM' returned by 'RegisterClassExW()' could be stored and passed to the windows created from this
-				//	class, but this is not really good for anything. See The Old New Thing — "What's the atom returned by
+				//	class, but this is not really good for anything. See The Old New Thingï¿½ï¿½ "What's the atom returned by
 				//	RegisterClass useful for?".
 				if(0u == RegisterClassExW(&classDescription)) {
 					UNREACHABLE; // no way 'RegisterClassExW()' can fail but for programming errors
@@ -272,7 +272,7 @@ namespace Windows {
 
 				// Is the window being created?
 				case WinAPI::MessageType::windowCreationBegins: {
-					// See MSDN — "WM_NCCREATE message (Windows)".
+					// See MSDNï¿½ï¿½ "WM_NCCREATE message (Windows)".
 
 					// Bake the instance handle given as the last parameter via 'CreateWindowEx' into the window.
 					auto const & parameters = *reinterpret_cast<WinAPI::WindowCreationParameters const *>(lParam);
@@ -286,7 +286,7 @@ namespace Windows {
 
 				// Is the window being destroyed?
 				case WinAPI::MessageType::windowDestructionBegins: {
-					// See MSDN — "WM_DESTROY message (Windows)".
+					// See MSDNï¿½ï¿½ "WM_DESTROY message (Windows)".
 
 					auto const toContext = reinterpret_cast<Context *>(getUserDataOf(hWnd));
 					assert("someone messed with a window's user data", nullptr != toContext);

@@ -103,6 +103,17 @@ ASCIIStreamWriter & operator << (
 	SignedInt8B
 );
 
+// ptrdiff_t / ssize_t on LP64 Linux are 'long'; disambiguate from the fixed-width overloads.
+ASCIIStreamWriter & operator << (
+	ASCIIStreamWriter &	stream,
+	long				number
+);
+ASCIIStreamWriter & operator << (
+	ASCIIStreamWriter &	stream,
+	unsigned long		number
+);
+
+
 ASCIIStreamWriter & operator << (
 	ASCIIStreamWriter &,
 	double

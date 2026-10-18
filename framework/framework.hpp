@@ -20,8 +20,8 @@
 #		error define COMPILED_FOR_X86_64 or COMPILED_FOR_X86
 #	endif
 
-	// Linkage:
-#	ifndef COMPILED_TO_DYNAMIC_LIBRARY
+	// Linkage (may already be set by the build system):
+#	if !defined(COMPILED_TO_DYNAMIC_LIBRARY) && !defined(COMPILED_TO_EXECUTABLE)
 #		define COMPILED_TO_EXECUTABLE
 #	endif
 
@@ -177,6 +177,11 @@
 #	error unknown compiler (requires MSVC >=2010, Clang, or GCC)
 #endif
 
+#if !defined(COMPILED_BY_VISUAL_CPP)
+#	ifndef __cdecl
+#		define __cdecl
+#	endif
+#endif
 
 // Suppress "unreferenced local variable" and "unreferenced formal parameter" warnings.
 #define UNUSED(itsName) (void)itsName;
@@ -357,7 +362,11 @@ namespace TypeTraitInternals {
 		static bool const isPointerToMember = IsPointerToMember<Type>::result;
 
 		// Microsoft-specific: "Returns true if the type is a native class or struct." (MSDN�� "Compiler Support for Type Traits")
+		#if defined(COMPILED_BY_VISUAL_CPP) || defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 		static bool const isPODClass = __is_pod(Type);
+#else
+		static bool const isPODClass = false; // unknown compiler
+#endif
 
 		// Refer to � 3.9, Clause 9:
 		//		"Arithmetic types (3.9.1), enumeration types, pointer types, pointer to member types (3.9.2), std::nullptr_t,
@@ -451,7 +460,7 @@ template <
 > Size sizeOf(
 	Element (&)[arraysSize]
 ) {
-	return arraysSize * sizeof Element;
+	return arraysSize * sizeof(Element);
 }
 
 
@@ -767,7 +776,11 @@ struct Exception {
 	// Using a static, non-inline function to throw guarantees minimal overhead at normal execution, at the cost of few
 	//	additional cycles if an exception is actually thrown.
 	static // instance-independent
+#if defined(COMPILED_BY_VISUAL_CPP)
 	__declspec(noinline noreturn)
+#elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
+	__attribute__((noinline, noreturn))
+#endif
 	void raise(
 		ASCIICharacter const * toErrorAsZeroTerminatedString
 	);

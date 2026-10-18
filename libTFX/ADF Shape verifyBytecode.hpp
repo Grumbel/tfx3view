@@ -10,11 +10,14 @@ namespace libTFX {
 
 			typedef Shape::Word Word;
 
+			// Defined in ADF Shape executeBytecode.hpp (same TU / anonymous namespace).
+			void print(Word word);
+
 
 			// Shifts the given pointer by the given offset, in bytes.
 			// Used to save multiplications in high-performance code on arrays. Although x86-type CPUs can usually minimize
 			//	dependencies on such multiplications using the 'load effective address' instruction, and minimize their latency
-			//	with out-of-order execution, this will improve code locality on high-end systems (e.g. Intel Core i7, 4 %
+			//	with out-of-order execution, this will improve code locality on high-end systems (e.g. Intel Core i7, 4ï¿½%
 			//	performance improvement in some sections), and reduce address generation unit pressure on low-end systems (e.g.
 			//	Intel Atom).
 			template <
@@ -47,7 +50,7 @@ namespace libTFX {
 				Word * const	toBytecodesEnd
 			) {
 				static_assert(0u == (sizeof(Operand<opcode>) % sizeof(Word)), "operand's size is not a multiple of the word size");
-				static_assert(__is_pod(Operand<opcode>), "bytecode must be POD");
+				static_assert(TypeTraits<Operand<opcode>>::isPOD, "bytecode must be POD");
 
 				// We want to return a pointer the words the instruction pointer points to, casted to an operand.
 				auto const toResult = reinterpret_cast<Operand<opcode> *>(instructionPointer);
@@ -67,7 +70,7 @@ namespace libTFX {
 				Word const * & instructionPointer
 			) {
 				static_assert(0u == (sizeof(Operand<opcode>) % sizeof(Word)), "operand's size is not a multiple of the word size");
-				static_assert(__is_pod(Operand<opcode>), "bytecode must be POD");
+				static_assert(TypeTraits<Operand<opcode>>::isPOD, "bytecode must be POD");
 
 				// We want to return a pointer the words the instruction pointer points to, casted to an operand.
 				auto const toResult = reinterpret_cast<Operand<opcode> const *>(instructionPointer);
@@ -160,12 +163,12 @@ namespace libTFX {
 
 
 			// Verifies the given bytecode and returns a pointer to the first word behind it. This function serves two purposes:
-			//	— Not all .3 files have valid LOD bytecode offsets in their header. This function can be used to parse the file
+			//	ï¿½ï¿½Not all .3 files have valid LOD bytecode offsets in their header. This function can be used to parse the file
 			//	  and to list the location of each LOD's bytecode.
-			//	— Verifying the bytecode's integrity (e.g. all jumps must be in valid range, no unknown instructions must occur)
+			//	ï¿½ï¿½Verifying the bytecode's integrity (e.g. all jumps must be in valid range, no unknown instructions must occur)
 			//	  omits the need to check the integrity at the time of execution, and therefore greatly enhances performance.
 			template <
-				bool printDebugOutput	// whether debug output is printed — static evaluation with one copy per function gives
+				bool printDebugOutput	// whether debug output is printedï¿½ï¿½ static evaluation with one copy per function gives
 										//	almost five percent performance gain
 			> Word * verifyBytecode(
 				Word * const		toBytecodesBeginning,
@@ -716,7 +719,7 @@ namespace libTFX {
 								if(printDebugOutput) {
 									out << "draw submesh with ZXY rotation degrees; translate\n";
 								}
-								// These seem to be zero always. Might be some scratch memory to build up a 3×3 matrix.
+								// These seem to be zero always. Might be some scratch memory to build up a 3ï¿½3 matrix.
 								if( (0 != operand.zeroes[0])
 								 || (0 != operand.zeroes[1])
 								 || (0 != operand.zeroes[2])
@@ -1156,7 +1159,7 @@ namespace libTFX {
 								if(false == isWithin<SignedInt>(-31, operand.coverage, 31)) {
 									throw ErrorType::invalidColorValue;
 								}
-								// TODO: I'm not exactly sure on this one …
+								// TODO: I'm not exactly sure on this oneï¿½ï¿½
 								operand.coverage = Graphics::_5to8(UnsignedInt1B(31 + operand.coverage) % 32u);
 							} break;
 
@@ -1175,7 +1178,7 @@ namespace libTFX {
 								if(printDebugOutput) {
 									out << "set 0088 color\n";
 								}
-								// The colors must be within the 0…255 range.
+								// The colors must be within the 0ï¿½255 range.
 								if((255u < operand.red) || (255u < operand.green) || (255u < operand.blue)) {
 									throw ErrorType::invalidColorValue;
 								}
@@ -1247,10 +1250,10 @@ namespace libTFX {
 							} break;
 
 							// 009F <unknown> <surface> <type>
-							//	— 0103 <color>: one color is fetched for a flat-shaded quad.
-							//	— 0301 <color>[3]: three colors are fetched for a Gouraud-shaded triangle.
-							//	— 0401 <color>[4]: four colors are fetched for a Gouraud-shaded quad.
-							//	— 0900 FFFF (<U> <V>)[4]: four texture positions are fetched for a textured quad.
+							//	ï¿½ï¿½0103 <color>: one color is fetched for a flat-shaded quad.
+							//	ï¿½ï¿½0301 <color>[3]: three colors are fetched for a Gouraud-shaded triangle.
+							//	ï¿½ï¿½0401 <color>[4]: four colors are fetched for a Gouraud-shaded quad.
+							//	ï¿½ï¿½0900 FFFF (<U> <V>)[4]: four texture positions are fetched for a textured quad.
 							case Opcode::_009FFetchPolygonMaterial: {
 								auto & operand = readOperand<Opcode::_009FFetchPolygonMaterial>(toCurrentWord, toBytecodesEnd);
 

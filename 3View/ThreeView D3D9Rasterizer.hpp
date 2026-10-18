@@ -1,6 +1,6 @@
 #if defined COMPILED_BY_VISUAL_CPP
 #	define RESTRICT __restrict
-#elif defined COMPILED_BY_CLANG
+#elif defined(COMPILED_BY_CLANG) || defined(COMPILED_BY_GCC)
 #	define RESTRICT // Not yet supported? Strange warnings :(
 #else
 #	error TODO
@@ -287,8 +287,8 @@ namespace ThreeView {
 		// Whether the GPU supports sRGB-correct rendering.
 		bool const						amSupportingLinearShading;
 		Windows::WindowDimensions		myScreenSize;
-		// Back in 1997, when games were run in 800×600 resolution, single pixels could be spotted easily. Today, however,
-		//	pixels have become significandly smaller. Therefore, scale points to screen_height ÷ 600_pixels; they will then have
+		// Back in 1997, when games were run in 800ï¿½600 resolution, single pixels could be spotted easily. Today, however,
+		//	pixels have become significandly smaller. Therefore, scale points to screen_height ï¿½ 600_pixels; they will then have
 		//	similar size to points in original TFX. (The screen height is chosen because monitor's heights have been almost
 		//	constant over the past decades while they grew wider and wider.)
 		float							myPixelSize;
@@ -302,7 +302,7 @@ namespace ThreeView {
 		D3D9::PixelShader				myTexturedPixelShader;
 		D3D9::PixelShader				myWireframePixelShader;
 		D3D9::PixelShader				myFontPixelShader;
-		// A 128×64 premultiplied 'D3DFMT_A8R8G8B8' texture with the default font characters, 8×8 pixels each. The first of 128
+		// A 128ï¿½64 premultiplied 'D3DFMT_A8R8G8B8' texture with the default font characters, 8ï¿½8 pixels each. The first of 128
 		//	ASCII characters can be found in the top-left.
 		// Using an RGBA texture is actually a big waste of space since there are only three colors in the texture: opaque
 		//	black, opaque white, and transparency. However, very few video cards support 'D3DFMT_L4A4', and 32-bit ARGB is the
@@ -324,12 +324,12 @@ namespace ThreeView {
 			struct Slot {
 				TexturePortionIdentification	id;
 				// A texture portion, loaded to Direct3D as premultiplied B8G8R8C8 in sRGB color space.
-				//	• Color palettes are not supported by modern hardware, so an RGBA format must be used. Using premultiplied
+				//	ï¿½ï¿½Color palettes are not supported by modern hardware, so an RGBA format must be used. Using premultiplied
 				//	  blending avoids color bleeding on chroma keying. BGRC must be used because it's the most widely supported
 				//	  32-bit format on Direct3D 9-level cards (its actual name is 'A8R8G8B8', but this terminology inverts the
 				//	  channel order).
-				//	• Since there are two palette-dependent interpretations of texture maps, two texture objects must be kept.
-				//	• Sometimes, even true color textures are drawn re-interpretedly (TFX3's clouds are a good example of that).
+				//	ï¿½ï¿½Since there are two palette-dependent interpretations of texture maps, two texture objects must be kept.
+				//	ï¿½ï¿½Sometimes, even true color textures are drawn re-interpretedly (TFX3's clouds are a good example of that).
 				//	  The purpose of this is unknown; but in this case the re-interpreted texture should look just like the
 				//	  original. Therefore, if no reinterpretation is given, it just points to the original.
 				IDirect3DTexture9 *				toTexture;
@@ -390,7 +390,7 @@ namespace ThreeView {
 		// TFX was developed at a time when GPUs were used for rasterization only. Therefore, its rendering approach is not
 		//	efficient on modern hardware: each vertex is transformed on the CPU and each primitive is sent to the GPU in a
 		//	distinct draw call.
-		// To render efficiently on modern hardware, batching is fundamental — as many primitives as possible are gathered and
+		// To render efficiently on modern hardware, batching is fundamentalï¿½ï¿½ as many primitives as possible are gathered and
 		//	sent to the GPU in a single common draw call. This will typically improve performance by two orders of magnitude.
 		// However, since there is no depth buffering, batching is limited to subsequent geometry of the same topology and
 		//	material type.
@@ -467,7 +467,7 @@ namespace ThreeView {
 		// Graphical primitives are first pumped into the rasterizer by shape interpretation. The rasterizer tracks internal
 		//	state to minimize state changes. Actual drawing is deferred to when shape interpretation has finished.
 		// The primary reason for this is locality. Other side effects of the data-oriented design are less internal state and
-		//	more compact text. One can expect about 5 % performance improvement from that.
+		//	more compact text. One can expect about 5ï¿½% performance improvement from that.
 		//
 		//		shape interpreter:
 		//		   .3 bytecode

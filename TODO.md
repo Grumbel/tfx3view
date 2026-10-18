@@ -6,30 +6,34 @@ See `git log -1`.
 
 ## State
 
-Linux / SDL2 / GLES2 port continues:
+GCC/Linux compile fixes (batch after first `nix build` log):
 
-### Done in this series
-- Platform abstraction: `framework/platform.hpp` (`ReadablyMappedFile`, `cpuCounter`, `isFileExistent`)
-- libTFX Windows hard-wires removed from TAW DAT, FileSystem, ADF Shape, executeBytecode
-- `3View/main_sdl.cpp` loads `.3` via `ADF::Shape`, runs `prepareRasterization` + `ADF::rasterize<>` through GLES2
-- Controls match original intent (LMB rotate, RMB distance, wheel zoom, N night, F2 time of day, F12 debug)
+- `sizeof(Element)` parentheses; `Exception::raise` GCC attributes; no `__declspec` on Linux
+- `COMPILED_TO_EXECUTABLE` not redefined when already set by CMake
+- `__cdecl` empty on non-MSVC; portable `snprintf` gcvt; `long`/`unsigned long` stream operators
+- GCC/Clang branches for Text/Math/Memory/streams/intrinsics (`COMPILED_BY_GCC`)
+- Forward-declare `print` for verifyBytecode; `__is_pod` → TypeTraits
+- CMake: `-msse2`; flake: `SDL2` package name
+- SSE vector attribute fix for `__m128i`
 
-### Still required for a solid viewer
-1. **Compile & fix** — run `nix build` / CMake on a machine with SDL2 + GLESv2; fix remaining includes (Text/Memory statics, Math template instantiations, any leftover Windows headers).
-2. **Textures** — GLES2 path still uses a greyscale stub palette; upload `ThreeDFile` TM/AGP textures.
-3. **Projection parity** — match D3D9Rasterizer eye→pixel math.
-4. **beginPureRasterization** — restore optional `ThreeDFile const&` for sky/palette setup like D3D9.
-5. **TFXplorer** — not ported.
-6. Upstream LICENSE still unclear.
+## Still expected after this commit
 
-### Build
+Re-run `nix build`. Remaining issues may include:
+
+1. More `#error TODO` only if a compiler macro is missing (should not on GCC Linux x86_64)
+2. GLES2 / SDL link paths under Nix
+3. libTFX sources that still pull Windows-only headers at link/compile of later TUs
+4. Textures still stubbed; projection approximate
+
+## Build
+
 ```bash
-nix build
+nix build -L .
 # or
-cmake -B build -DTFX3VIEW_BUILD_3VIEW=ON && cmake --build build
-./build/3view path/to/model.3   # cwd should be game dir with did.dat or extracted 3/
+cmake -B build -DTFX3VIEW_BUILD_3VIEW=ON && cmake --build build -j
 ```
 
-### Handoff
-- Base of work line: `6cd49a2`
-- Bundles under artifacts/: `tfx3view-NNN.M-…-6cd49a2.bundle`
+## Handoff
+
+- Base: `6cd49a2`
+- Bundle naming: `tfx3view-NNN.M-…-6cd49a2.bundle`
