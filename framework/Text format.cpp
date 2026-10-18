@@ -432,7 +432,7 @@ namespace Text {
 						case 'G':
 						case 'A':
 							ch += 'a' - 'A'; // lowercase
-							// drop through
+							[[fallthrough]];
 						case 'e':
 						case 'f':
 						case 'g':
@@ -490,7 +490,7 @@ namespace Text {
 #							else
 #								error unknown pointer size for p format
 #							endif
-							// drop through to hex formatting
+							[[fallthrough]];
 						case 'X': // unsigned upper hex output
 							hexadd = 'A' - '9' - 1;
 							goto COMMON_HEX;

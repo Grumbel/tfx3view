@@ -19,7 +19,7 @@ namespace libTFX {
 
 	namespace {
 
-		TFXMajorVersion const majorVersionFrom(
+		TFXMajorVersion majorVersionFrom(
 			TFXVersion const version
 		) {
 			assert("invalid parameter", TFXVersion::_number > version);

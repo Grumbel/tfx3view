@@ -653,7 +653,7 @@ namespace Text {
 					result = result * currentBase;
 				}
 				currentBinaryExponent = currentBinaryExponent >> 1u;
-				if(0u < currentBinaryExponent) {
+				if(0 < currentBinaryExponent) {
 					currentBase = currentBase * currentBase;
 					goto raise;
 				}

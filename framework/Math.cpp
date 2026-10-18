@@ -124,14 +124,16 @@ namespace Math {
 		//	��If the number is infinite, then the exponent is all ones and the significand is zero.
 		//	��If the number is Not a Number, then the exponent is all ones and the significand is non-zero.
 		//	��The sign bit has no effect on the result and is omitted.
-		// Fast with Visual C++; with GCC, you might want to use 'union' instead of 'reinterpret_cast' because of strict
-		//	aliasing rules.
-		return BinaryFloat4B::exponentMask > (reinterpret_cast<UnsignedInt4B const &>(value) & (BinaryFloat4B::exponentMask | BinaryFloat4B::fractionMask));
+		UnsignedInt4B bits;
+		__builtin_memcpy(&bits, &value, sizeof bits);
+		return BinaryFloat4B::exponentMask > (bits & (BinaryFloat4B::exponentMask | BinaryFloat4B::fractionMask));
 	}
 	bool isFinite(
 		double const value
 	) {
-		return BinaryFloat8B::exponentMask > (reinterpret_cast<UnsignedInt8B const &>(value) & (BinaryFloat8B::exponentMask | BinaryFloat8B::fractionMask));
+		UnsignedInt8B bits;
+		__builtin_memcpy(&bits, &value, sizeof bits);
+		return BinaryFloat8B::exponentMask > (bits & (BinaryFloat8B::exponentMask | BinaryFloat8B::fractionMask));
 	}
 
 	// Computes the absolute of the given value.
@@ -631,6 +633,7 @@ namespace Math {
 			 8.4568853391845024057023404189569e-86,
 			-1.6438192896934818124147706229392e-105,
 			 2.16283153455215654880174036432e-125,
+			 0.0, // padding
 		};
 
 		auto const sx2 = sx * sx;
@@ -775,7 +778,8 @@ namespace Math {
 			 1.4629180587863065713111022695911e-9,
 			-9.1840443709068308636681822066321e-19,
 			-2.9993707578799427148695747771533e-28,
-			 4.4503490744640484968825016740227e-38
+			 4.4503490744640484968825016740227e-38,
+			 { 0.0, 0.0, 0.0 } // padding
 		};
 
 		// Adjust x for the computation according to the angle's sector.

@@ -41,6 +41,10 @@ function(tfx3view_defs target)
 			-Wall -Wextra -Wno-unused-parameter -fexceptions
 			-msse2
 			-Wno-error
+			# Legacy fixed-point / MSVC-style code intentionally narrows
+			-Wno-narrowing
+			-Wno-sign-compare
+			-Wno-ignored-qualifiers
 		)
 	endif()
 endfunction()

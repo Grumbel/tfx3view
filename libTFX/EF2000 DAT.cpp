@@ -10,7 +10,7 @@ namespace {
 
 
 	// This decompression algorithm has been developed by Benjamin Haisch (john_doe@techie.com) in 2006. According to the
-	//	original documentation (published in XeNTaX Forum — "Request for inclusion of TAW in the list of games", pg. 6, offline
+	//	original documentation (published in XeNTaX Forumï¿½ï¿½ "Request for inclusion of TAW in the list of games", pg. 6, offline
 	//	as of 2011),
 	//
 	//		"You may use this code freely as long as you give me credit for it".
@@ -70,13 +70,13 @@ namespace {
 		UnsignedInt value = 0u;
 		singleBufferExtraction: // repeated 24,485,344 times in TFX3
 
-			if(0u == context.bitsLeft) { // 56 % probability
+			if(0u == context.bitsLeft) { // 56ï¿½% probability
 				context.bitBuffer = *context.input;
 				++context.input;
 				context.bitsLeft = 8u;
 			}
 
-			if(numberOfRequestedBits > context.bitsLeft) { // 50 % probability in TFX3
+			if(numberOfRequestedBits > context.bitsLeft) { // 50ï¿½% probability in TFX3
 
 				value = (value << context.bitsLeft) | (context.bitBuffer >> (8u - context.bitsLeft));
 				numberOfRequestedBits = numberOfRequestedBits - context.bitsLeft;
@@ -84,7 +84,7 @@ namespace {
 				context.bitsLeft = 0;
 				goto singleBufferExtraction; // read the remaining bits from the next buffered byte
 
-			} else { // 50 % probability in TFX3
+			} else { // 50ï¿½% probability in TFX3
 
 				value = (value << numberOfRequestedBits) | (context.bitBuffer >> (8u - numberOfRequestedBits));
 				context.bitBuffer = Byte(0xFF & (context.bitBuffer << numberOfRequestedBits));
@@ -107,13 +107,13 @@ namespace {
 		do { // reached 1,044,248 times in TFX3
 
 			UnsignedInt value;
-			if(true == getBool(context)) { // 53 % probability in TFX3
+			if(true == getBool(context)) { // 53ï¿½% probability in TFX3
 
 				value = loadBits(context, len2);
 				*table2 = UnsignedInt1B(value);
 				value = 0u;
 
-			} else { // 47 % probability in TFX3
+			} else { // 47ï¿½% probability in TFX3
 
 				value = loadBits(context, len1);
 
@@ -153,7 +153,7 @@ namespace {
 		Context & context
 	) {
 		UnsignedInt length = loadValue(context, context.lengthTables);
-		if(255u == length) { // 0.1 % probability
+		if(255u == length) { // 0.1ï¿½% probability
 
 			UnsignedInt len_hi = loadBits(context, 2u);
 			UnsignedInt len_lo = *context.input;
@@ -169,7 +169,7 @@ namespace {
 		Context & context
 	) {
 		SignedInt offset = loadValue(context, context.offsetTables);
-		if(2u <= offset) { // reached 11,220,982 times
+		if(2 <= offset) { // reached 11,220,982 times
 			UnsignedInt bitcount = offset - 1u;
 			offset = (1u << bitcount) | loadBits(context, bitcount);
 		}
@@ -207,13 +207,13 @@ namespace {
 				context.input += copyCount;
 				toOutput += copyCount;
 				auto const length = loadLength(context);
-				if(0u < length) { // > 99 % probability in TFX3
+				if(0u < length) { // > 99ï¿½% probability in TFX3
 					auto const offset = loadOffset(context);
 
 					/* don't use memcpy here because source and dest can overlap */
 					// The loop can be simplified to a single 'rep movsb' instruction. Although this is only advicable for
 					//	counts up to three bytes, it is still faster than a manual copy loop (overall performance improved by
-					//	5 %).
+					//	5ï¿½%).
 					__movsb(toOutput, toOutput + offset, length);
 					toOutput += length;
 

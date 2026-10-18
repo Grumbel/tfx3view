@@ -60,6 +60,24 @@ void operator delete[] (
 	}
 }
 
+void operator delete (
+	void * address,
+	Size
+) {
+	if(nullptr != address) {
+		Memory::release(address);
+	}
+}
+
+void operator delete[] (
+	void * address,
+	Size
+) {
+	if(nullptr != address) {
+		Memory::release(address);
+	}
+}
+
 namespace Memory {
 
 	// Default constructor. Prints "error: bad allocation request" to 'errors'.

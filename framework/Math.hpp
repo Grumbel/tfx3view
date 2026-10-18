@@ -184,14 +184,14 @@ namespace Math {
 
 
 	// Floating-point numbers for angles have various disadvantages:
-	//	• Non-uniform accuracy. For binary32, the accuracy at 0° is about one 10^70th of a degree, but at 180° degrees it's
+	//	ï¿½ï¿½Non-uniform accuracy. For binary32, the accuracy at 0ï¿½ is about one 10^70th of a degree, but at 180ï¿½ degrees it's
 	//	  just a 100,000th. If angles are constantly added up, this will eventually lead to absorption.
-	//	• Their range is too wide. Most transcendental functions spend lots of time wrapping angles to a range of [0, 2pi).
-	// Therefore, angles are stored as four-byte unsigned integers, where 0 represents 0° and 2³² - 1 represents 360 - 1 ÷ 2³²°.
+	//	ï¿½ï¿½Their range is too wide. Most transcendental functions spend lots of time wrapping angles to a range of [0, 2pi).
+	// Therefore, angles are stored as four-byte unsigned integers, where 0 represents 0ï¿½ and 2ï¿½ï¿½ - 1 represents 360 - 1 ï¿½ 2ï¿½ï¿½ï¿½.
 	//	The advantages are:
-	//	• Uniform accuracy (almost the 12 millionth of a degree in any direction).
-	//	• Automatic wraparounds upon addition. (The C++ standard guarantees 2's complement wraparound for unsigned integers.)
-	//	• Quick detection of the quadrant / octant / etc by checking the most significand bits. (This is where transcendental
+	//	ï¿½ï¿½Uniform accuracy (almost the 12 millionth of a degree in any direction).
+	//	ï¿½ï¿½Automatic wraparounds upon addition. (The C++ standard guarantees 2's complement wraparound for unsigned integers.)
+	//	ï¿½ï¿½Quick detection of the quadrant / octant / etc by checking the most significand bits. (This is where transcendental
 	//	  functions spend lots of time for floating-point numbers).
 	struct Angle {
 		UnsignedInt4B unorm;
@@ -259,7 +259,7 @@ namespace Math {
 		double
 	);
 	CosineAndSine<float> const cosineAndSineOf(
-		Angle // pass by value: 4 % faster
+		Angle // pass by value: 4ï¿½% faster
 	);
 
 	// Computes the tangent of the given angle.
@@ -397,7 +397,7 @@ namespace Math {
 namespace Math {
 
 
-	// A row-major 4×4 matrix which can be used for affine and projective transformations in three-dimensional Euclidean space.
+	// A row-major 4ï¿½4 matrix which can be used for affine and projective transformations in three-dimensional Euclidean space.
 	//	The typical layout is:
 	//		x axis 0
 	//		y axis 0
@@ -600,7 +600,7 @@ namespace Math {
 			//		y = 0
 			//		z = 1
 			//
-			// Rotating it 90° about the Y axis gives the normal of the plane. Since the rotation is about a world axis, it can
+			// Rotating it 90ï¿½ about the Y axis gives the normal of the plane. Since the rotation is about a world axis, it can
 			//	be realized by swapping the X and Z components while negating one of the values:
 			//
 			//		x = 1
@@ -608,9 +608,9 @@ namespace Math {
 			//		z = -xZoom
 			//
 			// The resulting vector needs to be normalized, where the following steps can be skipped:
-			//		• negating the first term (because its square will be positive again);
-			//		• dividing the Y component (because it equals zero);
-			//		• computing the square of 1.
+			//		ï¿½ï¿½negating the first term (because its square will be positive again);
+			//		ï¿½ dividing the Y component (because it equals zero);
+			//		ï¿½ï¿½computing the square of 1.
 			auto const xZoom = widthInArbitraryUnit / (tangentOfHalfFieldOfView * heightInSameUnit);
 			auto const rightPlanesLength = squareRootOf(squared(xZoom) + Scalar(1));
 			myRightPlanesNormal.x = Scalar(1) / rightPlanesLength;
@@ -630,20 +630,20 @@ namespace Math {
 			myUpperPlanesNormal.z = yZoom / upperPlanesLength;
 		}
 
-		FrustumClassification const classify(
+		FrustumClassification classify(
 			Math::Point<float, 3> const &	sphereInViewSpace_center,
 			float const						sphereInViewSpace_radius
 		) const {
 
 			// If the sphere is behind the viewer, it is invisible. This should be tested first, because
-			//	a) it sorts out 50 % of the scene; and
+			//	a) it sorts out 50ï¿½% of the scene; and
 			//	b) no computation has to be made to determine this case.
 			if(-sphereInViewSpace_radius >= sphereInViewSpace_center.z) {
 				return FrustumClassification::invisible;
 			}
 
 			// Then test for the four frustum planes. Since they are symmetrical, there is no need to compare the point to four
-			//	planes – its absolute value can be compared to only two planes.
+			//	planesï¿½ï¿½ its absolute value can be compared to only two planes.
 			auto const sphereInViewSpace_center_x = absoluteOf(sphereInViewSpace_center.x);
 			auto const sphereInViewSpace_center_y = absoluteOf(sphereInViewSpace_center.y);
 			// This is actually "distanceBetween(sphereInViewSpace_center, planeFromNormalForm(normal, 0))". Visual C++ does not
