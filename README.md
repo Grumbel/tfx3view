@@ -56,7 +56,11 @@ With Nix (preferred):
 
 ```bash
 nix build -L .
-# result/bin/3view  result/bin/tfxdat
+# result/bin/3view  result/bin/tfxplorer  result/bin/tfxdat
+
+nix run .#3view -- 3/efa1.3
+nix run .#tfxplorer
+nix run .#tfxdat -- list did.dat
 ```
 
 Or CMake:
