@@ -5,6 +5,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(TFX3VIEW_BUILD_3VIEW "Build 3View (SDL/GLES2)" ON)
+option(TFX3VIEW_BUILD_TFXPLORER "Build TFXplorer (SDL/GLES2, EF2000)" ON)
 
 if(UNIX AND NOT APPLE)
 	find_package(SDL2 REQUIRED)
@@ -82,6 +83,23 @@ if(TFX3VIEW_BUILD_3VIEW AND UNIX AND NOT APPLE)
 		target_link_libraries(3view PRIVATE ${SDL2_LIBRARIES} ${GLESV2_LIBRARY} m dl pthread)
 	endif()
 	install(TARGETS 3view RUNTIME DESTINATION bin)
+endif()
+
+if(TFX3VIEW_BUILD_TFXPLORER AND UNIX AND NOT APPLE)
+	add_executable(tfxplorer
+		${FRAMEWORK_PORTABLE} ${FRAMEWORK_LINUX} ${LIBTFX_SOURCES}
+		"3View/ThreeView GLES2Rasterizer.cpp"
+		TFXplorer/tfxplorer_portable.cpp
+		TFXplorer/main_sdl.cpp
+	)
+	tfx3view_defs(tfxplorer)
+	if(TARGET SDL2::SDL2)
+		target_link_libraries(tfxplorer PRIVATE SDL2::SDL2 ${GLESV2_LIBRARY} m dl pthread)
+	else()
+		target_include_directories(tfxplorer PRIVATE ${SDL2_INCLUDE_DIRS})
+		target_link_libraries(tfxplorer PRIVATE ${SDL2_LIBRARIES} ${GLESV2_LIBRARY} m dl pthread)
+	endif()
+	install(TARGETS tfxplorer RUNTIME DESTINATION bin)
 endif()
 
 message(STATUS "tfx3view system=${CMAKE_SYSTEM_NAME} proc=${CMAKE_SYSTEM_PROCESSOR}")

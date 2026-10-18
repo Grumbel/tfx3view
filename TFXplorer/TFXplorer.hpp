@@ -18,7 +18,7 @@ template <
 	Scalar const & ,//temperatureInDegreesCelsius,
 	Scalar const & heightInMeters
 ) {
-	// The scale height of 7994�m is taken from "Display of The Earth Taking into Account Atmospheric Scattering" (Nishita et
+	// The scale height of 7994Â m is taken from "Display of The Earth Taking into Account Atmospheric Scattering" (Nishita et
 	//	al., SIGGRAPH 1993) (http://nis-lab.is.s.u-tokyo.ac.jp/~nis/abs_sig.html#sig93).
 	return Math::eRaisedToPower(heightInMeters / Scalar(7994));
 }
@@ -90,6 +90,7 @@ namespace TFXplorer {
 	//	data from here.
 	// Since editor mode does not use HID input but instead relies on keyboard and mouse entirely, this map can be compiled
 	//	statically. This class will merely point to the precompiled tables.
+#if defined(COMPILED_FOR_WINDOWS)
 	struct EditorInputConfiguration
 		: NonCopyAssignable
 	{
@@ -102,6 +103,7 @@ namespace TFXplorer {
 		EditorInputConfiguration();
 
 	};
+#endif // COMPILED_FOR_WINDOWS
 
 
 } // namespace TFXplorer

@@ -35,6 +35,21 @@ Shape bytecode interpretation, DAT hashing, and most of `libTFX` are the same co
 - A game **PROGRAM** folder (the directory that contains `did.dat` and/or extracted `3/`, `colours/`, …)
 - Supported games: EF2000 (DOS/v2), Super EF2000, F-22 ADF, TAW
 
+## TFXplorer (world explorer)
+
+Free-flight over the EF2000 Norway theatre (TFX2 data only on Linux so far).
+
+```bash
+cd /path/to/EF2000/PROGRAM
+tfxplorer
+```
+
+Needs `did.dat` with `ss\ssinfo.fn`, `lev\norway.dat`, `lev\norway.4ev`, `lev\norway.4e2`, `lev\norway.trg`.
+
+**Controls:** RMB look · WASD move · Q/E altitude · wheel zoom · F2 screenshot · F3 time · +/- view range · T target names · N NVG · F11 fullscreen · Esc quit
+
+ADF/TAW (TFX3) explorer is not ported yet.
+
 ## Build
 
 With Nix (preferred):
@@ -117,7 +132,7 @@ tfxdat lookup   did.dat --paths tools/ef2000-shapes.paths
 - `libTFX/` — `.3` shapes, DAT archives, palettes, world helpers
 - `3View/` — viewer (`main_sdl.cpp`, `ThreeView GLES2Rasterizer.*`, legacy D3D9)
 - `tools/tfxdat.cpp` — archive utility
-- `TFXplorer/` — not ported yet
+- `TFXplorer/` — Linux EF2000 explorer (`tfxplorer`); TFX3 not ported
 
 ## License
 
