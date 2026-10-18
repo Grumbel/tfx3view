@@ -62,14 +62,14 @@ namespace libTFX {
 		//	.dat could not be loaded or is not desired to be loaded, we must use our own heuristics to identify the version.
 
 		// "lev\norway.asc" exists in TFX2, only.
-		if(Platform::isFileExistent(UTF16("lev\\norway.asc"))) {
+		if(Platform::isFileExistent(N("lev/norway.asc"))) {
 			myVersion = TFXVersion::ef2000;
 			myMajorVersion = TFXMajorVersion::tfx2;
 		}
 
 		// "lev\redsea.asc" exists in TFX3 only.
 		// TODO: Differentiate between ADF and TAW without 'did1st.dat'.
-		else if(Platform::isFileExistent(UTF16("lev\\redsea.asc"))) {
+		else if(Platform::isFileExistent(N("lev/redsea.asc"))) {
 
 			// 'did1st.dat' exists in ADF only.
 			if(nullptr != myToPatchArchiveOrNull) {
@@ -144,8 +144,11 @@ namespace libTFX {
 #else
 			{
 				Number i = 0;
-				for (; i < lengthOf(filesPath); ++i)
-					filesPathNative[i] = static_cast<NativeCodeUnit>(filesPath.toBeginning[i]);
+				for (; i < lengthOf(filesPath); ++i) {
+					NativeCodeUnit c = static_cast<NativeCodeUnit>(filesPath.toBeginning[i]);
+					if (c == '\\') c = '/';
+					filesPathNative[i] = c;
+				}
 				filesPathNative[i] = N('\0');
 			}
 #endif

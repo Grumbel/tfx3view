@@ -1,3 +1,5 @@
+#pragma once
+
 namespace Memory {
 
 
@@ -67,7 +69,7 @@ namespace Memory {
 		);
 	}
 
-	// Copies trivially-copyable objects (§ 3.9) from the given source range to the given destination.
+	// Copies trivially-copyable objects (ï¿½ 3.9) from the given source range to the given destination.
 	// (complexity: linear in number of objects)
 	template <
 		typename Object
@@ -76,7 +78,7 @@ namespace Memory {
 		Object const *	toSourcesBeginning,
 		Object const *	toSourcesEnd
 	) {
-		// § 3.9:
+		// ï¿½ 3.9:
 		//	"For any object (other than a base-class sub object) of trivially copyable type T, whether or not the object holds a
 		//	 valid value of type T, the underlying bytes (1.7) making up the object can be copied into an array of char or
 		//	 unsigned char. If the content of the array of char or unsigned char is copied back into the object, the object

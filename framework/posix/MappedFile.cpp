@@ -20,7 +20,7 @@ namespace POSIX {
 		}
 		mySize = static_cast<Size>(st.st_size);
 		if (0 == mySize) {
-			myRange = range(static_cast<Byte const *>(nullptr), Size(0));
+			myRange = Range<Byte const>{ static_cast<Byte const *>(nullptr), static_cast<Byte const *>(nullptr) };
 			return;
 		}
 		myAddress = ::mmap(nullptr, mySize, PROT_READ, MAP_PRIVATE, myFd, 0);
@@ -28,7 +28,10 @@ namespace POSIX {
 			myAddress = nullptr; ::close(myFd); myFd = -1;
 			Exception::raise("failed to mmap file");
 		}
-		myRange = range(static_cast<Byte const *>(myAddress), mySize);
+		{
+			auto const toBegin = static_cast<Byte const *>(myAddress);
+			myRange = Range<Byte const>{ toBegin, toBegin + mySize };
+		}
 	}
 	ReadablyMappedFile::~ReadablyMappedFile() NOEXCEPT {
 		if (myAddress && mySize) { ::munmap(myAddress, mySize); myAddress = nullptr; }

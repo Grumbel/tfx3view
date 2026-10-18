@@ -1,3 +1,5 @@
+#pragma once
+
 // A range of elements which can grow up to a statically given limit. Important for memory management without side effects.
 template <
 	typename	Element,

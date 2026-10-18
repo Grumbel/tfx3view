@@ -1,3 +1,5 @@
+#pragma once
+
 // Interface for anything that writes data as a stream of bytes; e.g. for files or consoles.
 class ABSTRACT_BASE OutputStream {
 public:
