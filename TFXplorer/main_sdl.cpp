@@ -100,9 +100,10 @@ SignedInt main(int, char **) {
 		libTFX::ADF::ThreeDFiles threeDFiles(files);
 
 		out << "loading shape list (ss\\ssinfo.fn) — may take a while...\n";
+		// nullptr diagnostics: loading 1k+ shapes is extremely noisy on stdout
 		libTFX::ShapeList shapeList(
 			reinterpreted<ASCIICharacter const>(files[Text::range("ss\\ssinfo.fn")]),
-			threeDFiles, files, &out
+			threeDFiles, files, nullptr
 		);
 		out << "shapes: " << UnsignedInt(shapeList.numberOfShapes()) << "\n";
 
@@ -128,8 +129,9 @@ SignedInt main(int, char **) {
 		ThreeView::GLES2Rasterizer rasterizer(files, window, 0, 0);
 
 		// Start near Bergen (same as Windows TFX2Session).
+		// Bergen-ish start; modest positive altitude so we are not under the terrain mesh.
 		libTFX::Point3D viewersPosition = libTFX::pointFromXYZInUnits(
-			45u * 2048u + 1024u, -512, 84u * 2048u + 1024u
+			45u * 2048u + 1024u, 256, 84u * 2048u + 1024u
 		);
 		Math::Angle viewersRotationX = Math::angleFromDegrees(0.00000001f);
 		Math::Angle viewersRotationY = Math::angleFromDegrees(0.00000001f);
@@ -319,6 +321,7 @@ SignedInt main(int, char **) {
 
 			auto const timeOfDay = TFXplorer::timeOfDayFromClock(clock);
 			float const distanceScale = 3.0f / float(SignedInt(viewingRangeInTiles));
+			UnsignedInt terrainJobs = 0;
 
 			jobs.toEnd = jobs.toBeginning;
 			rasterizer.beginPureRasterization(
@@ -348,10 +351,6 @@ SignedInt main(int, char **) {
 
 			// --- Terrain tiles ---
 			{
-				Math::Frustum3D<float> const frustum(
-					viewersZoomScale,
-					float(rasterizer.screenWidth()),
-					float(rasterizer.screenHeight()));
 				auto const tileSidelength = terrain.tileSidelength();
 				auto const closestX = viewersPosition.x / tileSidelength;
 				auto const closestZ = viewersPosition.z / tileSidelength;
@@ -376,27 +375,18 @@ SignedInt main(int, char **) {
 						toOff->north * tileSidelength + tileSidelength / 2 - offsetInTileZ
 					};
 					auto tileOffsetAsFloat = inUnits(tileOffset);
-					auto const classification = frustum.classify(
-						transformed(pointFrom(tileOffsetAsFloat), worldToView),
-						currentTile.visibleRadiusInUnits
-					);
-					if (Math::FrustumClassification::invisible == classification) {
-						continue;
-					} else if (Math::FrustumClassification::visible == classification) {
-						currentTile.toSupershapeOrNull->prepareEntireRasterization(
-							jobs.toEnd, timeOfDay, TFXplorer::parameters,
-							worldToView, distanceScale, tileOffsetAsFloat);
-					} else {
-						currentTile.toSupershapeOrNull->preparePartlyCulledRasterization(
-							jobs.toEnd, timeOfDay, TFXplorer::parameters,
-							worldToView, distanceScale, tileOffsetAsFloat, frustum);
-					}
+					// Always submit the tile; GLES2 frustum/D3D9 zoom parity is still imperfect
+					// and over-culling produced empty frames. Distance LODs still apply inside.
+					currentTile.toSupershapeOrNull->prepareEntireRasterization(
+						jobs.toEnd, timeOfDay, TFXplorer::parameters,
+						worldToView, distanceScale, tileOffsetAsFloat);
 					if (jobs.toEnd > jobs.toBeginning + jobs.capacity
 						- libTFX::ADF::Supershape::maximalNumberOfShapes) {
 						break;
 					}
 				} while (++toOff < toEndOf(TFXplorer::tileOffsetsFarToNear));
 
+				terrainJobs = UnsignedInt(jobs.toEnd - jobs.toBeginning);
 				if (hasAny(jobs)) {
 					libTFX::ADF::rasterize<false>(
 						rasterizer, jobs.toBeginning, jobs.toEnd, threeDFiles, timeOfDay);
@@ -423,10 +413,10 @@ SignedInt main(int, char **) {
 				auto const seconds = (clock / 32768u) % 60u;
 				char line[256];
 				std::snprintf(line, sizeof line,
-					"tile %dW %dN  %02u:%02u:%02u  range %u  %s",
+					"tile %dW %dN  %02u:%02u:%02u  range %u  jobs %u  %s",
 					int(tileW), int(tileN),
 					UnsignedInt(hours), UnsignedInt(minutes), UnsignedInt(seconds),
-					viewingRangeInTiles,
+					viewingRangeInTiles, terrainJobs,
 					nightVision ? "NVG" : "day");
 				SignedInt const margin = 8;
 				rasterizer.rasterizeUserMessage(

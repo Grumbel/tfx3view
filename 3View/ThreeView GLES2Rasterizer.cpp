@@ -506,14 +506,21 @@ void GLES2Rasterizer::beginPureRasterization(libTFX::ADF::TimeOfDay timeOfDay, b
 	myCurrentTexturePortion.asInteger = 0;
 	SDL_GL_MakeCurrent(myWindow, static_cast<SDL_GLContext>(myGLContext));
 	glViewport(0,0,(GLsizei)myW,(GLsizei)myH);
-	glEnable(GL_DEPTH_TEST);
-	glDepthFunc(GL_LESS);
+	// TFX draws back-to-front (painter's algorithm). Depth testing fights that and can
+	// wipe whole terrain tiles when eye-space Z is coarse or coplanar.
+	glDisable(GL_DEPTH_TEST);
+	glDisable(GL_CULL_FACE);
 	glEnable(GL_BLEND);
 	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 	if (nv) glClearColor(0,0.05f,0,1); else glClearColor(0.15f,0.2f,0.3f,1);
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 }
-void GLES2Rasterizer::switchToScenarioRasterization(float){}
+void GLES2Rasterizer::switchToScenarioRasterization(float){
+	flushTriangles();
+	flushTexturedTriangles();
+	glDisable(GL_DEPTH_TEST);
+	glDisable(GL_CULL_FACE);
+}
 void GLES2Rasterizer::nextShape(){ flushTriangles(); flushTexturedTriangles(); }
 void GLES2Rasterizer::switchToCloudRasterization(){ flushTriangles(); flushTexturedTriangles(); }
 void GLES2Rasterizer::switchToTextRasterization(){ flushTriangles(); flushTexturedTriangles(); }
@@ -914,7 +921,7 @@ void GLES2Rasterizer::drawText2D(Range<ASCIICharacter const> const & text,
 	glDisableVertexAttribArray(0);
 	glDisableVertexAttribArray(1);
 	glDisableVertexAttribArray(2);
-	glEnable(GL_DEPTH_TEST);
+	// depth stays off (painter algorithm)
 }
 
 void GLES2Rasterizer::rasterize(Range<ASCIICharacter const> const & text,
