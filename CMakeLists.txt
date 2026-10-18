@@ -81,3 +81,14 @@ if(TFX3VIEW_BUILD_3VIEW AND UNIX AND NOT APPLE)
 endif()
 
 message(STATUS "tfx3view system=${CMAKE_SYSTEM_NAME} proc=${CMAKE_SYSTEM_PROCESSOR}")
+
+# ---------------------------------------------------------------------------
+# tfxdat — DAT archive list / extract / dump (no SDL)
+# ---------------------------------------------------------------------------
+add_executable(tfxdat
+	${FRAMEWORK_PORTABLE} ${FRAMEWORK_LINUX} ${LIBTFX_SOURCES}
+	tools/tfxdat.cpp
+)
+tfx3view_defs(tfxdat)
+target_link_libraries(tfxdat PRIVATE m dl pthread)
+install(TARGETS tfxdat RUNTIME DESTINATION bin)

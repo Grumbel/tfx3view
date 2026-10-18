@@ -433,6 +433,43 @@ namespace libTFX {
 		}
 
 
+		DAT::Hash DATFile::hashAt(Number const index) const {
+			assert("file index out of range", index < myNumberOfFiles);
+			return myFileHashes[index];
+		}
+
+		Range<Byte const> const DATFile::fileAt(Number const index) const {
+			assert("file index out of range", index < myNumberOfFiles);
+			return myFiles[index];
+		}
+
+		Number DATFile::numberOfDirectoryNames() const {
+			Number n = 0;
+			for (; n < maximalNumberOfDirectories; ++n) {
+				if ('\0' == myDirectoryNames[n][0]) break;
+			}
+			return n;
+		}
+
+		ASCIICharacter const * DATFile::directoryNameAt(Number const index) const {
+			assert("directory index out of range", index < maximalNumberOfDirectories);
+			return myDirectoryNames[index];
+		}
+
+		Number DATFile::numberOfFileExtensions() const {
+			Number n = 0;
+			for (; n < maximalNumberOfFileExtensions; ++n) {
+				if ('\0' == myFileExtensions[n][0]) break;
+			}
+			return n;
+		}
+
+		ASCIICharacter const * DATFile::fileExtensionAt(Number const index) const {
+			assert("extension index out of range", index < maximalNumberOfFileExtensions);
+			return myFileExtensions[index];
+		}
+
+
 	} // namespace TAW
 
 

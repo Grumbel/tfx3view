@@ -2,38 +2,36 @@
 
 ## Current tip
 
-`d7515a2` — Linux SDL2 + GLES2 port builds cleanly with `nix build`.
+See `git log -1`.
 
-## Done
-
-- Platform abstraction (`platform.hpp`, POSIX mmap, stdout)
-- SDL2 window/events + GLES2 rasterizer implementing `ADF::Rasterizer`
-- CMakeLists.txt + flake.nix (`SDL2`, libGL, libglvnd)
-- GCC/Linux fixes: sizeof(), attributes, gcvt, long streams, SSE, include guards
-- Shape load path wired in `main_sdl.cpp`
-
-## Build (verified)
+## Build (verified earlier)
 
 ```bash
 nix build -L .
-# result: result/bin/3view
+# result/bin/3view   result/bin/tfxdat
 ```
 
-Run (needs game data / `.3` files in cwd or via args as implemented in main):
+## tfxdat
+
+DAT archives store **hashes**, not full path strings. Use:
 
 ```bash
-./result/bin/3view [shape.3]
+tfxdat list  did.dat
+tfxdat dump  did.dat -o dump/          # every entry → hash_XXXXXXXX.bin
+tfxdat extract did.dat -o out 3/efa.3  # known paths
+tfxdat extract did.dat -o out --paths tools/ef2000-shapes.paths
 ```
 
-## Next (functional polish)
+Then view:
 
-1. Texture/palette loading (still stubbed in GLES2 path)
-2. Projection parity with D3D9 viewer
-3. Input/camera controls parity
-4. Optional: TFXplorer port
-5. Quiet remaining GCC warnings (narrowing, fallthrough) if desired
+```bash
+./result/bin/3view out/3/efa.3
+```
 
-## Handoff
+(cwd should still allow FileSystem to find palettes / remaining game data.)
 
-- Base: `6cd49a2`
-- Tip bundle: `tfx3view-006.1-header-guards-6cd49a2.bundle`
+## Next
+
+- Texture/palette in GLES2
+- Grow path lists / optional hash reverse from known name dictionaries
+- Projection parity

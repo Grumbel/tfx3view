@@ -61,6 +61,23 @@ namespace libTFX {
 				Range<ASCIICharacter const> const & name
 			) const;
 
+			// Number of entries loaded from the archive.
+			Number numberOfFiles() const { return myNumberOfFiles; }
+
+			// Hash of the entry at the given index (0 .. numberOfFiles()-1).
+			DAT::Hash hashAt(Number index) const;
+
+			// Decompressed payload of the entry at the given index.
+			Range<Byte const> const fileAt(Number index) const;
+
+			// Directory name table (null-terminated strings; empty slots are all-zero).
+			Number numberOfDirectoryNames() const;
+			ASCIICharacter const * directoryNameAt(Number index) const;
+
+			// Extension table (null-terminated; includes leading '.').
+			Number numberOfFileExtensions() const;
+			ASCIICharacter const * fileExtensionAt(Number index) const;
+
 			// Destructor. Releases all files from the .dat file.
 			~DATFile() NOEXCEPT;
 
