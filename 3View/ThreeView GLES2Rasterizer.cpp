@@ -6,8 +6,8 @@
 #include "../libTFX/ADF Rasterizer.hpp"
 #include "../libTFX/ADF INI.hpp"
 #include "ThreeView GLES2Rasterizer.hpp"
-#include <SDL.h>
-#include <SDL_opengles2.h>
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_opengles2.h>
 #include <cmath>
 #include <cstring>
 #include <vector>
@@ -178,7 +178,7 @@ GLES2Rasterizer::~GLES2Rasterizer() NOEXCEPT {
 		if (myTexProgram) glDeleteProgram(myTexProgram);
 		if (myFontProgram) glDeleteProgram(myFontProgram);
 		if (myFontTex) glDeleteTextures(1, &myFontTex);
-		SDL_GL_DeleteContext(static_cast<SDL_GLContext>(myGLContext));
+		SDL_GL_DestroyContext(static_cast<SDL_GLContext>(myGLContext));
 	}
 }
 
@@ -398,8 +398,9 @@ void GLES2Rasterizer::flushTexturedTriangles() {
 }
 
 void GLES2Rasterizer::onWindowResized() {
-	int w=0,h=0; SDL_GL_GetDrawableSize(myWindow,&w,&h);
-	myW=w>0?w:1; myH=h>0?h:1;
+	int w=0,h=0;
+	if (!SDL_GetWindowSizeInPixels(myWindow,&w,&h) || w<1 || h<1) { w=1; h=1; }
+	myW=w; myH=h;
 	glViewport(0,0,(GLsizei)myW,(GLsizei)myH);
 }
 void GLES2Rasterizer::onProjectionChanged(float z){ myZoom=z; }

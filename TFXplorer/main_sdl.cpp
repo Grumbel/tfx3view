@@ -17,7 +17,7 @@
 #include "../libTFX/EF2000 TargetList.hpp"
 #include "../3View/ThreeView GLES2Rasterizer.hpp"
 #include "TFXplorer.hpp"
-#include <SDL.h>
+#include <SDL3/SDL.h>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -60,7 +60,7 @@ SignedInt main(int, char **) {
 	       "based on TFXplorer by Pjotr Krycztij\n"
 	       "build " << TFX3VIEW_BUILD_STAMP << "\n\n";
 
-	if (0 != SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER)) {
+	if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
 		errors << "SDL_Init failed: " << SDL_GetError() << "\n";
 		return 1;
 	}
@@ -72,15 +72,15 @@ SignedInt main(int, char **) {
 
 	SDL_Window * window = SDL_CreateWindow(
 		"TFXplorer (GLES2)",
-		SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
 		1280, 720,
-		SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI
+		SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY
 	);
 	if (!window) {
 		errors << "SDL_CreateWindow failed: " << SDL_GetError() << "\n";
 		SDL_Quit();
 		return 1;
 	}
+	SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
 
 	try {
 		libTFX::FileSystem files;
@@ -155,9 +155,9 @@ SignedInt main(int, char **) {
 		out << "controls: RMB look, WASD move, Q/E altitude, wheel zoom,\n"
 		       "          F2 shot, F3 time, +/- range, T names, N nvg, F11 full, Esc quit\n";
 
-		Uint32 prevTicks = SDL_GetTicks();
+		Uint64 prevTicks = SDL_GetTicks();
 		while (running) {
-			Uint32 const now = SDL_GetTicks();
+			Uint64 const now = SDL_GetTicks();
 			float dt = float(now - prevTicks) * (1.f / 1000.f);
 			prevTicks = now;
 			if (dt < 0.f) dt = 0.f;
@@ -166,25 +166,25 @@ SignedInt main(int, char **) {
 			SDL_Event e;
 			while (SDL_PollEvent(&e)) {
 				switch (e.type) {
-				case SDL_QUIT:
+				case SDL_EVENT_QUIT:
 					running = false;
 					break;
-				case SDL_KEYDOWN:
-					switch (e.key.keysym.sym) {
+				case SDL_EVENT_KEY_DOWN:
+					switch (e.key.key) {
 					case SDLK_ESCAPE: running = false; break;
-					case SDLK_w: keys.w = true; break;
-					case SDLK_a: keys.a = true; break;
-					case SDLK_s: keys.s = true; break;
-					case SDLK_d: keys.d = true; break;
-					case SDLK_q: keys.q = true; break;
-					case SDLK_e: keys.e = true; break;
+					case SDLK_W: keys.w = true; break;
+					case SDLK_A: keys.a = true; break;
+					case SDLK_S: keys.s = true; break;
+					case SDLK_D: keys.d = true; break;
+					case SDLK_Q: keys.q = true; break;
+					case SDLK_E: keys.e = true; break;
 					case SDLK_LSHIFT: case SDLK_RSHIFT: keys.shift = true; break;
 					case SDLK_F2: takeShot = true; break;
 					case SDLK_F3:
 						clock = (clock + 2u * 60u * 60u * 32768u) % (24u * 60u * 60u * 32768u);
 						break;
-					case SDLK_t: showTargetNames = !showTargetNames; break;
-					case SDLK_n: nightVision = !nightVision; break;
+					case SDLK_T: showTargetNames = !showTargetNames; break;
+					case SDLK_N: nightVision = !nightVision; break;
 					case SDLK_EQUALS: case SDLK_PLUS:
 						if (viewingRangeInTiles < 48u) {
 							++viewingRangeInTiles;
@@ -199,60 +199,59 @@ SignedInt main(int, char **) {
 						break;
 					case SDLK_F11:
 						fullscreen = !fullscreen;
-						SDL_SetWindowFullscreen(window,
-							fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+						SDL_SetWindowFullscreen(window, fullscreen);
 						rasterizer.onWindowResized();
 						rasterizer.onProjectionChanged(viewersZoomScale);
 						break;
 					default: break;
 					}
 					break;
-				case SDL_KEYUP:
-					switch (e.key.keysym.sym) {
-					case SDLK_w: keys.w = false; break;
-					case SDLK_a: keys.a = false; break;
-					case SDLK_s: keys.s = false; break;
-					case SDLK_d: keys.d = false; break;
-					case SDLK_q: keys.q = false; break;
-					case SDLK_e: keys.e = false; break;
+				case SDL_EVENT_KEY_UP:
+					switch (e.key.key) {
+					case SDLK_W: keys.w = false; break;
+					case SDLK_A: keys.a = false; break;
+					case SDLK_S: keys.s = false; break;
+					case SDLK_D: keys.d = false; break;
+					case SDLK_Q: keys.q = false; break;
+					case SDLK_E: keys.e = false; break;
 					case SDLK_LSHIFT: case SDLK_RSHIFT: keys.shift = false; break;
 					default: break;
 					}
 					break;
-				case SDL_MOUSEBUTTONDOWN:
+				case SDL_EVENT_MOUSE_BUTTON_DOWN:
 					if (e.button.button == SDL_BUTTON_RIGHT) {
 						keys.rmb = true;
-						SDL_SetRelativeMouseMode(SDL_TRUE);
+						SDL_SetWindowRelativeMouseMode(window, true);
 					}
 					break;
-				case SDL_MOUSEBUTTONUP:
+				case SDL_EVENT_MOUSE_BUTTON_UP:
 					if (e.button.button == SDL_BUTTON_RIGHT) {
 						keys.rmb = false;
-						SDL_SetRelativeMouseMode(SDL_FALSE);
+						SDL_SetWindowRelativeMouseMode(window, false);
 					}
 					break;
-				case SDL_MOUSEMOTION:
+				case SDL_EVENT_MOUSE_MOTION:
 					if (keys.rmb) {
 						float const sens = 0.0025f / viewersZoomScale;
 						viewersRotationY = viewersRotationY
-							+ Math::angleFromRadians(-float(e.motion.xrel) * sens);
+							+ Math::angleFromRadians(-e.motion.xrel * sens);
 						viewersRotationX = viewersRotationX
-							+ Math::angleFromRadians(float(e.motion.yrel) * sens);
+							+ Math::angleFromRadians(e.motion.yrel * sens);
 						clampPitch(viewersRotationX);
 					}
 					break;
-				case SDL_MOUSEWHEEL:
-					viewersZoomScale *= (e.wheel.y > 0) ? 1.1f : (1.f / 1.1f);
-					if (viewersZoomScale < 0.2f) viewersZoomScale = 0.2f;
-					if (viewersZoomScale > 8.f) viewersZoomScale = 8.f;
-					rasterizer.onProjectionChanged(viewersZoomScale);
-					break;
-				case SDL_WINDOWEVENT:
-					if (e.window.event == SDL_WINDOWEVENT_SIZE_CHANGED
-						|| e.window.event == SDL_WINDOWEVENT_RESIZED) {
-						rasterizer.onWindowResized();
+				case SDL_EVENT_MOUSE_WHEEL:
+					if (e.wheel.integer_y != 0) {
+						viewersZoomScale *= (e.wheel.integer_y > 0) ? 1.1f : (1.f / 1.1f);
+						if (viewersZoomScale < 0.2f) viewersZoomScale = 0.2f;
+						if (viewersZoomScale > 8.f) viewersZoomScale = 8.f;
 						rasterizer.onProjectionChanged(viewersZoomScale);
 					}
+					break;
+				case SDL_EVENT_WINDOW_RESIZED:
+				case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+					rasterizer.onWindowResized();
+					rasterizer.onProjectionChanged(viewersZoomScale);
 					break;
 				default: break;
 				}

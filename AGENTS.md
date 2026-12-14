@@ -6,7 +6,7 @@ DID TFX / EF2000 / ADF / TAW `.3` shape viewer (2013 SDK by Krishty). Original W
 
 ## Linux port
 
-- Windowing/input: SDL2
+- Windowing/input: SDL3
 - Graphics: OpenGL ES 2.0 (`GLES2Rasterizer` implements `libTFX::ADF::Rasterizer`)
 - Build: CMake + Nix flake
 - Windows/D3D9 code retained behind `COMPILED_FOR_WINDOWS` / not linked on Linux

@@ -10,7 +10,7 @@
 #include "../libTFX/ADF Shape.hpp"
 #include "../libTFX/ADF Rasterizer.hpp"
 #include "ThreeView GLES2Rasterizer.hpp"
-#include <SDL.h>
+#include <SDL3/SDL.h>
 #include <cmath>
 #include <cstring>
 #include <cstdio>
@@ -42,8 +42,8 @@ namespace {
 		bool leftDown = false;
 		bool rightDown = false;
 		bool middleDown = false;
-		int lastMouseX = 0;
-		int lastMouseY = 0;
+		float lastMouseX = 0.f;
+		float lastMouseY = 0.f;
 		bool isInDebugMode = false;
 		libTFX::ADF::TimeOfDay timeOfDay = libTFX::ADF::TimeOfDay::_1200to1400;
 		libTFX::ADF::ShapeParameters parameters;
@@ -198,7 +198,7 @@ namespace {
 	}
 
 	float triggerNorm(Sint16 value) {
-		// Triggers are 0…32767 on most controllers via GameController API.
+		// Triggers are 0…32767 on most controllers via the Gamepad API.
 		float n = float(value) / 32767.0f;
 		if (n < 0.05f) return 0.0f;
 		if (n > 1.0f) n = 1.0f;
@@ -206,8 +206,8 @@ namespace {
 	}
 
 	struct Gamepad {
-		SDL_GameController * pad = nullptr;
-		SDL_JoystickID instanceId = -1;
+		SDL_Gamepad * pad = nullptr;
+		SDL_JoystickID instanceId = 0;
 		// Edge detection for buttons
 		bool prevA = false, prevB = false, prevX = false, prevY = false;
 		bool prevBack = false, prevStart = false;
@@ -220,28 +220,33 @@ namespace {
 
 		void close() {
 			if (pad) {
-				SDL_GameControllerClose(pad);
+				SDL_CloseGamepad(pad);
 				pad = nullptr;
-				instanceId = -1;
+				instanceId = 0;
 			}
 		}
 
-		bool openIndex(int index) {
-			if (!SDL_IsGameController(index)) return false;
-			SDL_GameController * c = SDL_GameControllerOpen(index);
+		// SDL3 identifies gamepads by joystick instance id, not a device index.
+		bool openId(SDL_JoystickID id) {
+			if (!SDL_IsGamepad(id)) return false;
+			SDL_Gamepad * c = SDL_OpenGamepad(id);
 			if (!c) return false;
 			close();
 			pad = c;
-			instanceId = SDL_JoystickInstanceID(SDL_GameControllerGetJoystick(c));
-			out << "gamepad: " << SDL_GameControllerName(c) << "\n";
+			instanceId = SDL_GetGamepadID(c);
+			char const * name = SDL_GetGamepadName(c);
+			out << "gamepad: " << (name ? name : "unknown") << "\n";
 			return true;
 		}
 
 		void openFirst() {
-			int const n = SDL_NumJoysticks();
-			for (int i = 0; i < n; ++i) {
-				if (openIndex(i)) return;
+			int count = 0;
+			SDL_JoystickID * ids = SDL_GetGamepads(&count);
+			if (!ids) return;
+			for (int i = 0; i < count; ++i) {
+				if (openId(ids[i])) break;
 			}
+			SDL_free(ids);
 		}
 	};
 
@@ -256,16 +261,16 @@ namespace {
 	// Continuous axes + edge-triggered buttons. Call once per frame after PollEvent.
 	void applyGamepad(Gamepad & gp, ViewerState & s, ThreeView::GLES2Rasterizer & rast, float dt) {
 		if (!gp.pad) return;
-		if (!SDL_GameControllerGetAttached(gp.pad)) {
+		if (!SDL_GamepadConnected(gp.pad)) {
 			gp.close();
 			return;
 		}
 
 		// --- Analog: left stick = rotate (LMB), right stick = pan (MMB) ---
-		float const lx = axisNorm(SDL_GameControllerGetAxis(gp.pad, SDL_CONTROLLER_AXIS_LEFTX));
-		float const ly = axisNorm(SDL_GameControllerGetAxis(gp.pad, SDL_CONTROLLER_AXIS_LEFTY));
-		float const rx = axisNorm(SDL_GameControllerGetAxis(gp.pad, SDL_CONTROLLER_AXIS_RIGHTX));
-		float const ry = axisNorm(SDL_GameControllerGetAxis(gp.pad, SDL_CONTROLLER_AXIS_RIGHTY));
+		float const lx = axisNorm(SDL_GetGamepadAxis(gp.pad, SDL_GAMEPAD_AXIS_LEFTX));
+		float const ly = axisNorm(SDL_GetGamepadAxis(gp.pad, SDL_GAMEPAD_AXIS_LEFTY));
+		float const rx = axisNorm(SDL_GetGamepadAxis(gp.pad, SDL_GAMEPAD_AXIS_RIGHTX));
+		float const ry = axisNorm(SDL_GetGamepadAxis(gp.pad, SDL_GAMEPAD_AXIS_RIGHTY));
 
 		float const rotSpeed = 1.8f * dt; // rad/s at full deflection
 		s.rotationY -= lx * rotSpeed;
@@ -276,8 +281,8 @@ namespace {
 		s.panY += ry * panSpeed;
 
 		// --- Triggers: L2 closer, R2 farther (RMB distance) ---
-		float const l2 = triggerNorm(SDL_GameControllerGetAxis(gp.pad, SDL_CONTROLLER_AXIS_TRIGGERLEFT));
-		float const r2 = triggerNorm(SDL_GameControllerGetAxis(gp.pad, SDL_CONTROLLER_AXIS_TRIGGERRIGHT));
+		float const l2 = triggerNorm(SDL_GetGamepadAxis(gp.pad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER));
+		float const r2 = triggerNorm(SDL_GetGamepadAxis(gp.pad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER));
 		if (l2 > 0.0f || r2 > 0.0f) {
 			float const factor = Math::raisedToPower(1.0f + 2.5f * dt, r2 - l2);
 			s.distance *= factor;
@@ -286,21 +291,22 @@ namespace {
 		}
 
 		// --- Buttons (edge triggered) ---
-		auto pressed = [&](SDL_GameControllerButton b) -> bool {
-			return SDL_GameControllerGetButton(gp.pad, b) != 0;
+		auto pressed = [&](SDL_GamepadButton b) -> bool {
+			return SDL_GetGamepadButton(gp.pad, b);
 		};
-		bool const a = pressed(SDL_CONTROLLER_BUTTON_A);
-		bool const b = pressed(SDL_CONTROLLER_BUTTON_B);
-		bool const x = pressed(SDL_CONTROLLER_BUTTON_X);
-		bool const y = pressed(SDL_CONTROLLER_BUTTON_Y);
-		bool const back = pressed(SDL_CONTROLLER_BUTTON_BACK);
-		bool const start = pressed(SDL_CONTROLLER_BUTTON_START);
-		bool const dL = pressed(SDL_CONTROLLER_BUTTON_DPAD_LEFT);
-		bool const dR = pressed(SDL_CONTROLLER_BUTTON_DPAD_RIGHT);
-		bool const dU = pressed(SDL_CONTROLLER_BUTTON_DPAD_UP);
-		bool const dD = pressed(SDL_CONTROLLER_BUTTON_DPAD_DOWN);
-		bool const lb = pressed(SDL_CONTROLLER_BUTTON_LEFTSHOULDER);
-		bool const rb = pressed(SDL_CONTROLLER_BUTTON_RIGHTSHOULDER);
+		// Face buttons are positional: south/east/west/north = Xbox A/B/X/Y.
+		bool const a = pressed(SDL_GAMEPAD_BUTTON_SOUTH);
+		bool const b = pressed(SDL_GAMEPAD_BUTTON_EAST);
+		bool const x = pressed(SDL_GAMEPAD_BUTTON_WEST);
+		bool const y = pressed(SDL_GAMEPAD_BUTTON_NORTH);
+		bool const back = pressed(SDL_GAMEPAD_BUTTON_BACK);
+		bool const start = pressed(SDL_GAMEPAD_BUTTON_START);
+		bool const dL = pressed(SDL_GAMEPAD_BUTTON_DPAD_LEFT);
+		bool const dR = pressed(SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
+		bool const dU = pressed(SDL_GAMEPAD_BUTTON_DPAD_UP);
+		bool const dD = pressed(SDL_GAMEPAD_BUTTON_DPAD_DOWN);
+		bool const lb = pressed(SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
+		bool const rb = pressed(SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
 
 		if (a && !gp.prevA) cycleTimeOfDay(s);
 		if (b && !gp.prevB) {
@@ -364,16 +370,16 @@ namespace {
 
 	void handleEvent(SDL_Event const & e, ViewerState & s, ThreeView::GLES2Rasterizer & rast, Gamepad & gp, SDL_Window * window) {
 		switch (e.type) {
-		case SDL_QUIT:
+		case SDL_EVENT_QUIT:
 			s.running = false;
 			break;
-		case SDL_KEYDOWN:
-			switch (e.key.keysym.sym) {
+		case SDL_EVENT_KEY_DOWN:
+			switch (e.key.key) {
 			case SDLK_ESCAPE:
-			case SDLK_q:
+			case SDLK_Q:
 				s.running = false;
 				break;
-			case SDLK_n:
+			case SDLK_N:
 				s.nightVision = !s.nightVision;
 				break;
 			case SDLK_F2:
@@ -384,20 +390,18 @@ namespace {
 				break;
 			case SDLK_F11:
 				s.fullscreen = !s.fullscreen;
-				SDL_SetWindowFullscreen(window,
-					s.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+				SDL_SetWindowFullscreen(window, s.fullscreen);
 				rast.onWindowResized();
 				break;
 			case SDLK_RETURN:
 			case SDLK_KP_ENTER:
-				if (e.key.keysym.mod & KMOD_ALT) {
+				if (e.key.mod & SDL_KMOD_ALT) {
 					s.fullscreen = !s.fullscreen;
-					SDL_SetWindowFullscreen(window,
-						s.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
+					SDL_SetWindowFullscreen(window, s.fullscreen);
 					rast.onWindowResized();
 				}
 				break;
-			case SDLK_f:
+			case SDLK_F:
 				// Refit orbit distance to current shape (keeps zoom / FOV).
 				s.distance = float(maximumOf(8u, UnsignedInt(s.lastShapeRadius * 3.f + 0.5f)));
 				s.panX = 0.f;
@@ -440,7 +444,7 @@ namespace {
 				break;
 			}
 			break;
-		case SDL_MOUSEBUTTONDOWN:
+		case SDL_EVENT_MOUSE_BUTTON_DOWN:
 			if (e.button.button == SDL_BUTTON_LEFT) {
 				s.leftDown = true;
 				s.lastMouseX = e.button.x;
@@ -455,12 +459,12 @@ namespace {
 				s.lastMouseY = e.button.y;
 			}
 			break;
-		case SDL_MOUSEBUTTONUP:
+		case SDL_EVENT_MOUSE_BUTTON_UP:
 			if (e.button.button == SDL_BUTTON_LEFT) s.leftDown = false;
 			if (e.button.button == SDL_BUTTON_RIGHT) s.rightDown = false;
 			if (e.button.button == SDL_BUTTON_MIDDLE) s.middleDown = false;
 			break;
-		case SDL_MOUSEMOTION:
+		case SDL_EVENT_MOUSE_MOTION:
 			if (s.leftDown) {
 				s.rotationY -= (e.motion.x - s.lastMouseX) / 256.0f;
 				s.rotationX += (e.motion.y - s.lastMouseY) / 256.0f;
@@ -481,24 +485,25 @@ namespace {
 				s.lastMouseY = e.motion.y;
 			}
 			break;
-		case SDL_MOUSEWHEEL:
-			s.zoom *= (e.wheel.y > 0) ? 1.15f : (1.0f / 1.15f);
-			if (s.zoom < 0.01f) s.zoom = 0.01f;
-			if (s.zoom > 500.0f) s.zoom = 500.0f;
-			break;
-		case SDL_WINDOWEVENT:
-			if (e.window.event == SDL_WINDOWEVENT_SIZE_CHANGED ||
-			    e.window.event == SDL_WINDOWEVENT_RESIZED) {
-				rast.onWindowResized();
+		case SDL_EVENT_MOUSE_WHEEL:
+			// integer_y is whole notches; fractional precision wheels stay at 0 until then.
+			if (e.wheel.integer_y != 0) {
+				s.zoom *= (e.wheel.integer_y > 0) ? 1.15f : (1.0f / 1.15f);
+				if (s.zoom < 0.01f) s.zoom = 0.01f;
+				if (s.zoom > 500.0f) s.zoom = 500.0f;
 			}
 			break;
-		case SDL_CONTROLLERDEVICEADDED:
+		case SDL_EVENT_WINDOW_RESIZED:
+		case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
+			rast.onWindowResized();
+			break;
+		case SDL_EVENT_GAMEPAD_ADDED:
 			if (!gp.pad) {
-				gp.openIndex(e.cdevice.which);
+				gp.openId(e.gdevice.which);
 			}
 			break;
-		case SDL_CONTROLLERDEVICEREMOVED:
-			if (gp.pad && e.cdevice.which == gp.instanceId) {
+		case SDL_EVENT_GAMEPAD_REMOVED:
+			if (gp.pad && e.gdevice.which == gp.instanceId) {
 				out << "gamepad disconnected\n";
 				gp.close();
 				gp.openFirst(); // try another
@@ -546,7 +551,7 @@ SignedInt main(int argc, char ** argv) {
 		}
 	}
 
-	if (0 != SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMECONTROLLER)) {
+	if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
 		errors << "SDL_Init failed: " << SDL_GetError() << "\n";
 		return 1;
 	}
@@ -558,15 +563,15 @@ SignedInt main(int argc, char ** argv) {
 
 	SDL_Window * window = SDL_CreateWindow(
 		"3View (GLES2)",
-		SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED,
 		1024, 768,
-		SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI
+		SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY
 	);
 	if (!window) {
 		errors << "SDL_CreateWindow failed: " << SDL_GetError() << "\n";
 		SDL_Quit();
 		return 1;
 	}
+	SDL_SetWindowPosition(window, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
 
 	try {
 		libTFX::FileSystem files;
@@ -730,9 +735,9 @@ SignedInt main(int argc, char ** argv) {
 		Gamepad gamepad;
 		gamepad.openFirst();
 
-		Uint32 prevTicks = SDL_GetTicks();
+		Uint64 prevTicks = SDL_GetTicks();
 		while (state.running) {
-			Uint32 const now = SDL_GetTicks();
+			Uint64 const now = SDL_GetTicks();
 			float dt = float(now - prevTicks) * (1.0f / 1000.0f);
 			prevTicks = now;
 			if (dt < 0.0f) dt = 0.0f;

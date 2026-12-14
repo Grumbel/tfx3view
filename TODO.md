@@ -4,6 +4,11 @@
 
 See `git log -1`.
 
+## Linux frontend
+
+- Windowing/input: SDL3 (`3view`, `tfxplorer`)
+- Graphics: OpenGL ES 2.0
+
 ## TFXplorer (Linux)
 
 - `result/bin/tfxplorer` — EF2000 / Super EF2000 (TFX2) free-flight over Norway
@@ -13,6 +18,6 @@ See `git log -1`.
 
 ## Next
 
-- TFX3Session SDL port
+- TFX3Session SDL3 port
 - Wireframe mode on GLES2
 - Optional: gamepad for TFXplorer

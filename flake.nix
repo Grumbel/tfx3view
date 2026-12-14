@@ -1,5 +1,5 @@
 {
-  description = "TFX 3View / TFXplorer — Linux port (SDL2 + OpenGL ES 2.0)";
+  description = "TFX 3View / TFXplorer — Linux port (SDL3 + OpenGL ES 2.0)";
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     flake-utils.url = "github:numtide/flake-utils";
@@ -13,7 +13,7 @@
           version = "0.1.0";
           src = ./.;
           nativeBuildInputs = with pkgs; [ cmake pkg-config ];
-          buildInputs = with pkgs; [ SDL2 libGL libglvnd ];
+          buildInputs = with pkgs; [ sdl3 libGL libglvnd ];
           cmakeFlags = [
             "-DTFX3VIEW_BUILD_3VIEW=ON"
             "-DTFX3VIEW_BUILD_TFXPLORER=ON"

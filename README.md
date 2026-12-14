@@ -10,21 +10,21 @@ Linux port of **3View**, a viewer for DID TFX / EF2000 / Super EF2000 / F-22 ADF
 
 - Homepage / download: [http://krishty.com/taw/3view_en](http://krishty.com/taw/3view_en)
 
-This repository keeps the original D3D9 path for reference; the Linux build links the SDL2 + OpenGL ES 2.0 frontend instead.
+This repository keeps the original D3D9 path for reference; the Linux build links the SDL3 + OpenGL ES 2.0 frontend instead.
 
 ## What changed vs the Windows original
 
 | Area | Windows 3View | This Linux port |
 |------|----------------|-----------------|
-| API | Direct3D 9 | **OpenGL ES 2.0** via SDL2 |
-| Window / input | Win32 | **SDL2** (mouse, keyboard, gamepad) |
+| API | Direct3D 9 | **OpenGL ES 2.0** via SDL3 |
+| Window / input | Win32 | **SDL3** (mouse, keyboard, gamepad) |
 | Textures | D3D9 texture path | GLES2 palette + true-colour textures, time-of-day / NVG palettes |
 | Shading | Hardware Gouraud | Per-vertex Gouraud + flat / textured paths |
 | Projection | D3D9 infinite projection | Matching zoom scales; perspective-correct UVs in the vertex shader |
 | Font / HUD | D3D9 font atlas | Same 8×8 atlas; status top, help bottom |
 | Screenshots | D3D surface path | **F5** → `screenshot-NNN.bmp` |
 | Fullscreen | — | **F11** / **Alt+Enter** |
-| Gamepad | — | Full **SDL_GameController** mapping |
+| Gamepad | — | Full **SDL_Gamepad** mapping |
 | Archive browsing | Open single `.3` | Load **`ss\ssinfo.fn`** from `did.dat` and switch models in-app |
 | Tools | — | **`tfxdat`**: list / extract / lookup / textures (+ palettes) |
 
@@ -114,7 +114,7 @@ tfxdat lookup   did.dat --paths tools/ef2000-shapes.paths
 | N | Night vision |
 | Q / Esc | Quit |
 
-**Gamepad (SDL_GameController)**
+**Gamepad (SDL_Gamepad)**
 
 | Input | Action |
 |-------|--------|
